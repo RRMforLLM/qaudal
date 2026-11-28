@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | Model `v6-lagunera-hydraulics` · commit on branch `acuifero-app` |
+| **Version** | Model `v6-lagunera-hydraulics` · bilingual, data-driven front end · branch `acuifero-app` |
 | **Status** | Hackathon prototype, deployed at https://54-204-133-101.sslip.io |
 | **Stack** | Python 3.12 · FastAPI · NumPy/SciPy (HiGHS) · Amazon Braket SDK · single-file HTML/Tailwind/Chart.js/Leaflet front end · EC2 + Caddy |
 | **Code size** | ~2,450 lines: 8 backend modules, 1 front-end file, 1 deploy script |
@@ -330,7 +330,8 @@ over the active files.
 - **Crops:** only the six crops in `FAO56`. Adding a crop means adding its FAO-56 Table 11/12 row.
 - **Regions:** CENACE zone and aquifer come from the `SITES` table, so a new region needs one entry.
   The time zone is fixed at UTC−6 (correct for Chihuahua and Coahuila).
-- **No upload form in the UI;** the production plan supports one block.
+- **No upload form in the UI;** the production plan supports one block. The screens adapt to whatever
+  farm the profile describes (section 10).
 - **Engine time resolution:** 6-hour windows. The single-block plan is hourly.
 
 ---
@@ -355,30 +356,46 @@ over the active files.
 ## 10. Front end (`frontend/index.html`)
 
 Single file, no build step. Uses Tailwind (CDN), Chart.js 4.4, Leaflet 1.9 with Esri World Imagery tiles,
-and the Inter font. It is built farmer-first: **Spanish by default** with an English toggle, plain
-language, and a layout that works on a phone.
+and the Inter font. It is built farmer-first: **Spanish by default, with an English toggle that switches
+every screen**, plain language, and a layout that works on a phone.
+
+**What lives in the front end:** only the interface text in both languages, plus the crop names used in
+sentences ("tus nogales", "tu alfalfa"). **Everything about the farm comes from `POST /api/plan`:**
+
+| Shown on screen | Comes from |
+|---|---|
+| Farm name, location, source citation | `context.farm_name`, `context.location_label`, `context.source_short` (from `farm_profile.json`) |
+| Crop ("tus nogales", "30 ha de manzano") | `context.crop` |
+| Coordinates, elevation, uncertainty circle | `farm.block` (`lat`, `lon`, `elev_m`, `uncertainty_m`) |
+| Cheap-power hours (shading, "de las 12 de la noche a las 8 de la mañana") | `context.cheap_hours` (9-N night hours from the tariff; for CENACE, the 8 cheapest hours) |
+| Prices in the explanation | `context.price_low_mxn_kwh`, `context.price_high_mxn_kwh` (live CFE tariff) |
+| Comparison timer ("desde las 8 de la mañana") | `scenario.fixed_timer_start_h` |
+| Price zone, aquifer code and name | `context.cenace_zone`, `context.aquifer_code`, `context.aquifer_name` |
+| Irrigation method, season, well provenance (ES/EN) | `farm.irrigation_method`, `farm.practice.season`, `farm.*_provenance(_es)` |
+| What-if example days | last complete season (current year − 1), so the archive has every day |
+
+This was checked by swapping in a test farm (Cuauhtémoc, apple, micro-sprinkler, 30 ha). Every screen
+changed with no front-end edits.
 
 - **Hoy / Today** (for the grower):
-  - The instruction itself, in large type: *"Prende la bomba a las 12 de la noche · Apágala a las 4:45 de
-    la madrugada"*. Times are said the way people say them (de la madrugada, de la tarde…). It reads
-    "Hoy no riegues" outside the season and "Deja la bomba prendida todo el día" when the well can't keep up.
+  - The instruction itself, in large type: *"Prende la bomba a las 12 de la noche · Apágala a las 4:55 de
+    la madrugada"*. Times are said the way people say them. It reads "Hoy no riegues" outside the season
+    and "Deja la bomba prendida todo el día" when the well can't keep up.
   - A 24-hour bar: cheap-power hours shaded, pumping in green.
-  - **Send by WhatsApp:** a `wa.me` link that opens WhatsApp with the Spanish message ready to send to the
-    field operator. The message can also be shown on screen.
-  - Three plain questions: *¿Cuánta agua?*, *¿Cuánto me ahorro?* (vs. irrigating from 8 AM, plus a monthly
-    projection) and *¿Me paso de mi cuota?*. The quota is labeled as an example until REPDA is loaded.
-  - *¿Por qué este plan?*: up to five sentences in everyday words. They cover the night tariff, the
-    weather (fresco / templado / caluroso from ET₀) and crop stage, the pump's flow, and any what-if applied.
-  - The orchard on satellite imagery, with the ±1 km uncertainty circle.
-- **¿Y si…? / What if…?:** pick a day (today, a spring day, a very hot day, or any date), "¿Y si me recortan
-  el agua?" (40–100 %), "¿Y si hace más calor?" (+0–60 %). It shows the same plain view for that scenario.
-- **Detalles técnicos / Technical details** (English, for agronomists, engineers and judges):
+  - **Send by WhatsApp:** a `wa.me` link with the Spanish message ready for the field operator.
+  - Three plain questions: *¿Cuánta agua?*, *¿Cuánto me ahorro?*, *¿Me paso de mi cuota?*. The quota is
+    labeled as an example until REPDA is loaded.
+  - *¿Por qué este plan?*: up to five sentences in everyday words.
+  - The orchard on satellite imagery.
+- **¿Y si…? / What if…?:** pick a day, cut the water allowance (40–100 %) or add heat (+0–60 %), and see
+  the same plain view.
+- **Detalles técnicos / Technical details:**
   - optimized vs. fixed-timer hours;
   - ET₀, Kc, ETc and costs;
   - farm provenance, including how the well was derived;
   - data-source status;
-  - the multi-well engine table, the farm, district and quantum-lane charts, and the QAOA run button;
-  - CSV compliance log download.
+  - the multi-well engine table, the charts, and the QAOA button;
+  - the CONAGUA CSV log (column names follow the selected language).
 
 ## 11. Deployment
 

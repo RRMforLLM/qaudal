@@ -84,8 +84,8 @@
           <div class="font-bold text-lg" data-i18n="wiDayQ"></div>
           <div class="grid grid-cols-1 gap-2 mt-3" id="dayPicks">
             <button class="pick on" data-day="today" data-i18n="wiToday"></button>
-            <button class="pick" data-day="2025-04-15" data-i18n="wiApril"></button>
-            <button class="pick" data-day="2025-07-15" data-i18n="wiJuly"></button>
+            <button class="pick" data-day="spring" data-i18n="wiApril"></button>
+            <button class="pick" data-day="summer" data-i18n="wiJuly"></button>
           </div>
           <div class="text-sm muted mt-3" data-i18n="wiOtherDay"></div>
           <input type="date" id="day" class="pick w-full mt-1 font-normal">
@@ -124,66 +124,84 @@ const TXT = {
     tabToday: 'Hoy', tabWhatIf: '¿Y si…?', tabTech: 'Detalles técnicos', loading: 'Calculando el plan de hoy…',
     planFor: d => `Plan de riego · ${d}`, replayFor: d => `Así hubiera sido el ${d}`,
     turnOn: 'Prende la bomba', turnOff: 'Apágala', at: 'a las', thenAgain: 'Después vuelve a prenderla',
-    noWater: 'Hoy no riegues', noWaterWhy: s => `Tus nogales están ${s}. No necesitan riego hoy.`,
+    noWater: 'Hoy no riegues', noWaterWhy: (c, s) => `${cap(c.who)} ${c.pl ? 'están' : 'está'} ${s}. No ${c.pl ? 'necesitan' : 'necesita'} riego hoy.`,
     allDay: 'Deja la bomba prendida todo el día',
     pumpFor: (h, m) => `${h} h ${m} min de bombeo`, cheapShare: p => `${p}% con la luz a mitad de precio`,
     send: 'Enviar al regador por WhatsApp', showMsg: 'Ver el mensaje', hideMsg: 'Ocultar el mensaje',
     qWater: '¿Cuánta agua?', qSave: '¿Cuánto me ahorro?', qQuota: '¿Me paso de mi cuota?',
-    waterNeed: 'lo que tus nogales necesitan hoy', waterCut: (d, n) => `Riegas ${d} de ${n} m³: la cuota no alcanza para todo`,
+    waterNeed: c => `lo que ${c.who} ${c.pl ? 'necesitan' : 'necesita'} hoy`, waterCut: (d, n) => `Riegas ${d} de ${n} m³: la cuota no alcanza para todo`,
     waterWell: (d, n) => `Tu pozo da ${d} de ${n} m³ aunque bombee todo el día`,
-    saveVs: 'comparado con regar desde las 8 de la mañana', perMonth: m => `≈ ${m} al mes si todos los días fueran como hoy`,
+    saveVs: h => `comparado con regar desde las ${h}`, perMonth: m => `≈ ${m} al mes si todos los días fueran como hoy`,
     nothingToSave: 'hoy no hay bombeo, no hay nada que ahorrar',
     quotaOk: 'No ✓', quotaEdge: 'Justo en el límite', quotaUse: (w, q) => `Usas ${w} de ${q} m³ permitidos hoy`,
     quotaNote: 'Cuota de ejemplo: tu volumen real de CONAGUA (REPDA) aún no está cargado.',
     why: '¿Por qué este plan?',
-    whyPrice: (n, d) => `La luz para bombear cuesta la mitad de las 12 de la noche a las 8 de la mañana: $${n} contra $${d} por kWh (tarifa 9-N de CFE). Por eso el plan bombea primero en esas horas.`,
+    whyPrice: (r, n, d) => `La luz para bombear es más barata ${r}: $${n} contra $${d} por kWh (tarifa 9-N de CFE). Por eso el plan bombea primero en esas horas.`,
+    range: (a, b) => `de las ${a} a las ${b}`, and: ' y ',
     whyPriceMkt: 'El precio de la luz del mercado (CENACE) cambia cada hora; el plan bombea en las horas más baratas de hoy.',
-    whyCrop: (w, e, s, n) => `Hoy el clima está ${w} (${e} mm de evaporación) y tus nogales están ${s}: necesitan ${n} agua.`,
+    whyCrop: (c, w, e, s, n) => `Hoy el clima está ${w} (${e} mm de evaporación) y ${c.who} ${c.pl ? 'están' : 'está'} ${s}: ${c.pl ? 'necesitan' : 'necesita'} ${n} agua.`,
     whyPump: (f, h) => `Tu pozo saca unos ${f} m³ por hora, así que necesita ${h} para dar esa agua.`,
     whyHeat: m => `Escenario con ${m}% más calor que el real.`, whyCap: c => `Escenario con solo ${c}% del agua que pide el cultivo.`,
-    yourOrchard: 'Tu huerta', approx: 'ubicación publicada, ±1 km', seeTech: 'Ver cómo se calculó →',
-    wiDayQ: '¿Qué día quieres ver?', wiToday: 'Hoy (clima real)', wiApril: 'Un día de primavera · 15 abr 2025', wiJuly: 'Un día de mucho calor · 15 jul 2025',
+    yourOrchard: 'Tu huerta', approx: km => `ubicación publicada, ±${km} km`, seeTech: 'Ver cómo se calculó →',
+    wiDayQ: '¿Qué día quieres ver?', wiToday: 'Hoy (clima real)', wiApril: y => `Un día de primavera · 15 abr ${y}`, wiJuly: y => `Un día de mucho calor · 15 jul ${y}`,
     wiOtherDay: 'u otro día:', wiWaterQ: '¿Y si me recortan el agua?', wiWaterLabel: 'Agua permitida', wiLess: 'menos', wiAll: 'toda la que pide el cultivo',
     wiHeatQ: '¿Y si hace más calor?', wiHeatLabel: 'Calor', wiNormal: 'normal', wiMuchHotter: 'mucho más',
     wiRun: 'Ver el plan', wiNormalV: 'normal',
     climate: e => e < 3 ? 'fresco' : e < 5 ? 'templado' : e < 7 ? 'caluroso' : 'muy caluroso',
     amount: e => e < 3 ? 'poca' : e < 5.5 ? 'regular' : 'mucha',
-    stage: { 'pre-budbreak': 'por brotar', initial: 'empezando a brotar', development: 'echando hojas', 'mid-season': 'en plena temporada', 'late season': 'madurando la nuez', 'post-harvest': 'ya cosechados, descansando', 'out of season': 'fuera de su temporada de riego' },
+    stage: { 'pre-budbreak': 'por brotar', initial: 'empezando a brotar', development: 'echando hojas', 'mid-season': 'en plena temporada', 'late season': 'en su etapa final', 'post-harvest': 'en descanso después de la cosecha', 'out of season': 'fuera de su temporada de riego' },
     dateLocale: 'es-MX', liveNote: 'Datos en vivo', archiveNote: 'Datos históricos reales',
+    crops: { Nogal: { name: 'nogal', who: 'tus nogales', pl: true }, Manzana: { name: 'manzano', who: 'tus manzanos', pl: true },
+      Alfalfa: { name: 'alfalfa', who: 'tu alfalfa', pl: false }, Chile: { name: 'chile', who: 'tu chile', pl: false },
+      'Algodón': { name: 'algodón', who: 'tu algodón', pl: false }, Cebolla: { name: 'cebolla', who: 'tu cebolla', pl: false } },
+    farmLine: (n, l, ha, c) => `${n} · ${l} · ${ha} ha de ${c}`,
   },
   en: {
     tabToday: 'Today', tabWhatIf: 'What if…?', tabTech: 'Technical details', loading: 'Working out today\'s plan…',
     planFor: d => `Irrigation plan · ${d}`, replayFor: d => `What the plan would have been on ${d}`,
     turnOn: 'Turn the pump on', turnOff: 'Turn it off', at: 'at', thenAgain: 'Then turn it on again',
-    noWater: 'Don\'t irrigate today', noWaterWhy: s => `Your pecan trees are ${s}. They don't need water today.`,
+    noWater: 'Don\'t irrigate today', noWaterWhy: (c, s) => `${cap(c.who)} ${c.pl ? 'are' : 'is'} ${s}. No water needed today.`,
     allDay: 'Leave the pump on all day',
     pumpFor: (h, m) => `${h} h ${m} min of pumping`, cheapShare: p => `${p}% at half-price electricity`,
     send: 'Send to the field operator on WhatsApp', showMsg: 'Show the message', hideMsg: 'Hide the message',
     qWater: 'How much water?', qSave: 'How much do I save?', qQuota: 'Am I over my quota?',
-    waterNeed: 'what your pecan trees need today', waterCut: (d, n) => `You irrigate ${d} of ${n} m³: the quota doesn't cover it all`,
+    waterNeed: c => `what ${c.who} ${c.pl ? 'need' : 'needs'} today`, waterCut: (d, n) => `You irrigate ${d} of ${n} m³: the quota doesn't cover it all`,
     waterWell: (d, n) => `Your well gives ${d} of ${n} m³ even pumping all day`,
-    saveVs: 'compared with irrigating from 8 in the morning', perMonth: m => `≈ ${m} a month if every day were like today`,
+    saveVs: h => `compared with irrigating from ${h}`, perMonth: m => `≈ ${m} a month if every day were like today`,
     nothingToSave: 'no pumping today, nothing to save',
     quotaOk: 'No ✓', quotaEdge: 'Right at the limit', quotaUse: (w, q) => `You use ${w} of the ${q} m³ allowed today`,
     quotaNote: 'Example quota: your real CONAGUA volume (REPDA) isn\'t loaded yet.',
     why: 'Why this plan?',
-    whyPrice: (n, d) => `Electricity for pumping costs half from midnight to 8 AM: $${n} vs $${d} per kWh (CFE tariff 9-N). So the plan pumps in those hours first.`,
+    whyPrice: (r, n, d) => `Electricity for pumping is cheaper ${r}: $${n} vs $${d} per kWh (CFE tariff 9-N). So the plan pumps in those hours first.`,
+    range: (a, b) => `from ${a} to ${b}`, and: ' and ',
     whyPriceMkt: 'The wholesale electricity price (CENACE) changes every hour; the plan pumps in today\'s cheapest hours.',
-    whyCrop: (w, e, s, n) => `Today the weather is ${w} (${e} mm of evaporation) and your pecan trees are ${s}: they need ${n} water.`,
+    whyCrop: (c, w, e, s, n) => `Today the weather is ${w} (${e} mm of evaporation) and ${c.who} ${c.pl ? 'are' : 'is'} ${s}: ${c.pl ? 'they need' : 'it needs'} ${n} water.`,
     whyPump: (f, h) => `Your well pumps about ${f} m³ an hour, so it needs ${h} to deliver that water.`,
     whyHeat: m => `Scenario with ${m}% more heat than the real day.`, whyCap: c => `Scenario with only ${c}% of the water the crop needs.`,
-    yourOrchard: 'Your orchard', approx: 'published location, ±1 km', seeTech: 'See how this was worked out →',
-    wiDayQ: 'Which day?', wiToday: 'Today (real weather)', wiApril: 'A spring day · 15 Apr 2025', wiJuly: 'A very hot day · 15 Jul 2025',
+    yourOrchard: 'Your orchard', approx: km => `published location, ±${km} km`, seeTech: 'See how this was worked out →',
+    wiDayQ: 'Which day?', wiToday: 'Today (real weather)', wiApril: y => `A spring day · 15 Apr ${y}`, wiJuly: y => `A very hot day · 15 Jul ${y}`,
     wiOtherDay: 'or another day:', wiWaterQ: 'What if they cut my water?', wiWaterLabel: 'Water allowed', wiLess: 'less', wiAll: 'all the crop needs',
     wiHeatQ: 'What if it gets hotter?', wiHeatLabel: 'Heat', wiNormal: 'normal', wiMuchHotter: 'much hotter',
     wiRun: 'Show the plan', wiNormalV: 'normal',
     climate: e => e < 3 ? 'cool' : e < 5 ? 'mild' : e < 7 ? 'hot' : 'very hot',
     amount: e => e < 3 ? 'little' : e < 5.5 ? 'a moderate amount of' : 'a lot of',
-    stage: { 'pre-budbreak': 'about to bud', initial: 'starting to bud', development: 'leafing out', 'mid-season': 'in full season', 'late season': 'ripening their nuts', 'post-harvest': 'harvested and resting', 'out of season': 'outside their irrigation season' },
+    stage: { 'pre-budbreak': 'about to bud', initial: 'starting to bud', development: 'leafing out', 'mid-season': 'in full season', 'late season': 'in their final stage', 'post-harvest': 'resting after harvest', 'out of season': 'outside their irrigation season' },
     dateLocale: 'en-US', liveNote: 'Live data', archiveNote: 'Real historical data',
+    crops: { Nogal: { name: 'pecan', who: 'your pecan trees', pl: true }, Manzana: { name: 'apple', who: 'your apple trees', pl: true },
+      Alfalfa: { name: 'alfalfa', who: 'your alfalfa', pl: false }, Chile: { name: 'chile', who: 'your chile', pl: false },
+      'Algodón': { name: 'cotton', who: 'your cotton', pl: false }, Cebolla: { name: 'onion', who: 'your onions', pl: true } },
+    farmLine: (n, l, ha, c) => `${n} · ${l} · ${ha} ha of ${c}`,
   },
 };
 const L = () => TXT[S.lang];
+const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+const cropOf = p => L().crops[p.context.crop] || { name: p.context.crop.toLowerCase(), who: p.context.crop.toLowerCase(), pl: false };
+const PRESET_YEAR = new Date().getFullYear() - 1;   // last complete season: the archive has every day of it
+function hourRanges(hours) {                        // [0..7] → "de las 12 de la noche a las 8 de la mañana"
+  const hs = [...hours].sort((a, b) => a - b), out = [];
+  for (const h of hs) { const last = out[out.length - 1]; if (last && last[1] === h) last[1] = h + 1; else out.push([h, h + 1]); }
+  return out.map(([a, b]) => L().range(clock(`${a}:00`), clock(`${b}:00`))).join(L().and);
+}
 const n0 = v => v == null || isNaN(v) ? '—' : Math.round(v).toLocaleString(S.lang === 'es' ? 'es-MX' : 'en-US');
 const money = v => `$${n0(v)}`;
 
@@ -206,8 +224,8 @@ function clock(hm) {           // "HH:MM" → words a farmer says
 const longDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString(L().dateLocale, { weekday: 'long', day: 'numeric', month: 'long', ...(iso === S.today ? {} : { year: 'numeric' }) });
 
 // ---------------------------------------------------------------- the farmer view
-function dayBar(hourly) {
-  const cells = hourly.map((f, h) => `<div class="${h < 8 ? 'cheap' : ''}">${f > 0 ? `<span class="on" style="width:${100 * f}%"></span>` : ''}</div>`).join('');
+function dayBar(hourly, cheap) {
+  const cells = hourly.map((f, h) => `<div class="${cheap.includes(h) ? 'cheap' : ''}">${f > 0 ? `<span class="on" style="width:${100 * f}%"></span>` : ''}</div>`).join('');
   const lab = S.lang === 'es' ? ['12 noche', '6 mañana', '12 día', '6 tarde', '12 noche'] : ['midnight', '6 AM', 'noon', '6 PM', 'midnight'];
   return `<div class="flex justify-between text-xs font-semibold mb-1"><span style="color:var(--night)">🌙 ${S.lang === 'es' ? 'luz barata' : 'cheap power'}</span><span class="muted">☀️ ${S.lang === 'es' ? 'luz cara' : 'expensive power'}</span></div>
     <div class="day">${cells}</div>
@@ -219,13 +237,14 @@ function renderView(el, p, opts = {}) {
   const spans = p.dispatch.spans || [];
   const dur = o.pump_hours, hh = Math.floor(dur), mm = Math.round((dur - hh) * 60 / 5) * 5;
   const stageWord = t.stage[a.stage] || a.stage;
+  const crop = cropOf(p), ctx = p.context;
   const title = opts.replay ? t.replayFor(longDate(p.date)) : t.planFor(longDate(p.date));
 
   // hero instruction
   let hero;
   if (!a.in_season || dur <= 0) {
     hero = `<div class="text-4xl md:text-5xl font-extrabold leading-tight">${t.noWater}</div>
-      <div class="text-lg muted mt-2">${t.noWaterWhy(stageWord)}</div>`;
+      <div class="text-lg muted mt-2">${t.noWaterWhy(crop, stageWord)}</div>`;
   } else if (dur >= 23.9) {
     hero = `<div class="text-4xl md:text-5xl font-extrabold leading-tight">${t.allDay}</div>`;
   } else {
@@ -240,15 +259,15 @@ function renderView(el, p, opts = {}) {
 
   // three questions
   const need = a.need_m3, deliv = p.deliver_m3;
-  const waterSub = p.well_limited ? t.waterWell(n0(deliv), n0(need)) : p.quota_limited ? t.waterCut(n0(deliv), n0(need)) : t.waterNeed;
+  const waterSub = p.well_limited ? t.waterWell(n0(deliv), n0(need)) : p.quota_limited ? t.waterCut(n0(deliv), n0(need)) : t.waterNeed(crop);
   const atEdge = p.quota_m3 > 0 && o.water_m3 >= p.quota_m3 - 1 && p.quota_limited;
   const q = (title, big, sub, color = 'var(--ink)') => `<div class="card p-5"><div class="eyebrow">${title}</div>
     <div class="text-4xl font-extrabold num mt-2" style="color:${color}">${big}</div><div class="text-sm muted mt-2">${sub}</div></div>`;
 
   // why
   const why = [];
-  if (dur > 0) why.push(p.scenario.pricing === 'cfe9n' ? t.whyPrice(S.live?.cfe_9n?.night_mxn_kwh?.toFixed(2) ?? '0.38', S.live?.cfe_9n?.day_mxn_kwh?.toFixed(2) ?? '0.76') : t.whyPriceMkt);
-  if (a.in_season) why.push(t.whyCrop(t.climate(a.et0_mm * p.scenario.et0_mult), a.et0_mm.toFixed(1), stageWord, t.amount(a.etc_mm)));
+  if (dur > 0) why.push(p.scenario.pricing === 'cfe9n' ? t.whyPrice(hourRanges(ctx.cheap_hours), ctx.price_low_mxn_kwh.toFixed(2), ctx.price_high_mxn_kwh.toFixed(2)) : t.whyPriceMkt);
+  if (a.in_season) why.push(t.whyCrop(crop, t.climate(a.et0_mm * p.scenario.et0_mult), a.et0_mm.toFixed(1), stageWord, t.amount(a.etc_mm)));
   if (dur > 0) why.push(t.whyPump(n0(p.farm.flow_m3h), `${hh} h ${String(mm).padStart(2, '0')} min`));
   if (p.scenario.et0_mult !== 1) why.push(t.whyHeat(Math.round((p.scenario.et0_mult - 1) * 100)));
   if (p.scenario.cap_pct < 100) why.push(t.whyCap(p.scenario.cap_pct));
@@ -259,7 +278,7 @@ function renderView(el, p, opts = {}) {
         <div class="text-xs muted">● ${p.is_today ? t.liveNote : t.archiveNote}</div></div>
       <div class="mt-4">${hero}</div>
       ${subline}
-      ${dur > 0 ? `<div class="mt-5">${dayBar(o.hourly)}</div>` : ''}
+      ${dur > 0 ? `<div class="mt-5">${dayBar(o.hourly, ctx.cheap_hours)}</div>` : ''}
       <div class="flex flex-wrap gap-3 mt-6">
         <a class="btn" href="${wa}" target="_blank" rel="noopener">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>
@@ -270,14 +289,14 @@ function renderView(el, p, opts = {}) {
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
       ${q(t.qWater, `${n0(deliv)} m³`, waterSub, 'var(--water)')}
-      ${q(t.qSave, dur > 0 ? money(sv.mxn_day) : '$0', dur > 0 ? `${t.saveVs}<br>${t.perMonth(money(sv.mxn_month))}` : t.nothingToSave, 'var(--green)')}
+      ${q(t.qSave, dur > 0 ? money(sv.mxn_day) : '$0', dur > 0 ? `${t.saveVs(clock(`${p.scenario.fixed_timer_start_h}:00`))}<br>${t.perMonth(money(sv.mxn_month))}` : t.nothingToSave, 'var(--green)')}
       ${q(t.qQuota, atEdge ? t.quotaEdge : t.quotaOk, `${t.quotaUse(n0(o.water_m3), n0(p.quota_m3))}<br><span class="faint text-xs">${t.quotaNote}</span>`, atEdge ? 'var(--amber)' : 'var(--green)')}
     </div>
     <div class="grid grid-cols-1 ${opts.map ? 'lg:grid-cols-[1.3fr_1fr]' : ''} gap-4 mt-4">
       <div class="card p-6"><div class="font-bold text-lg mb-3">${t.why}</div>
         <ul class="space-y-3 text-base leading-relaxed">${why.map(w => `<li class="flex gap-3"><span style="color:var(--green)">●</span><span>${w}</span></li>`).join('')}</ul>
         <button class="text-sm font-semibold mt-4" style="color:var(--green)" data-goto-tech>${t.seeTech}</button></div>
-      ${opts.map ? `<div class="card p-3"><div class="flex justify-between px-2 pb-2"><b>${t.yourOrchard}</b><span class="text-xs faint">${t.approx}</span></div><div id="map" class="h-[280px]"></div></div>` : ''}
+      ${opts.map ? `<div class="card p-3"><div class="flex justify-between px-2 pb-2"><b>${t.yourOrchard}</b><span class="text-xs faint">${t.approx((p.farm.block?.uncertainty_m || 0) / 1000)}</span></div><div id="map" class="h-[280px]"></div></div>` : ''}
     </div>`;
   el.querySelector('[data-toggle-msg]').onclick = e => {
     const box = el.querySelector('[data-msg]'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? t.showMsg : t.hideMsg;
@@ -292,7 +311,7 @@ function renderMap(p) {
   S.map = L_.map('map', { zoomControl: false, scrollWheelZoom: false, attributionControl: true });
   L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     { attribution: (S.lang === 'es' ? 'Imágenes' : 'Imagery') + ' © Esri, Maxar', maxZoom: 18 }).addTo(S.map);
-  L_.circle([f.lat, f.lon], { radius: 1000, color: '#fff', weight: 1, dashArray: '4 4', fill: false }).addTo(S.map);
+  if (f.block?.uncertainty_m) L_.circle([f.lat, f.lon], { radius: f.block.uncertainty_m, color: '#fff', weight: 1, dashArray: '4 4', fill: false }).addTo(S.map);
   L_.polygon(f.geometry, { color: '#4cc27a', weight: 2, fillOpacity: 0.25 }).addTo(S.map);
   S.map.setView([f.lat, f.lon], 14);
   setTimeout(() => { S.map.invalidateSize(); S.map.setView([f.lat, f.lon], 14); }, 80);
@@ -306,7 +325,7 @@ async function post(url, body) {
 }
 async function loadToday() {
   [S.plan, S.live] = await Promise.all([post('/api/plan', {}), fetch('/api/live-data').then(r => r.json())]);
-  $('#farmLine').textContent = `Huerta Tierra Blanca · Matamoros, Coahuila · ${S.plan.farm.area_ha} ha ${S.lang === 'es' ? 'de nogal' : 'pecan'}`;
+  $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name);
   renderView($('#viewToday'), S.plan, { map: true });
   if (!$('#tab-tech').hidden) renderTech();
 }
@@ -324,10 +343,10 @@ async function runWhatIf() {
 // ---------------------------------------------------------------- controls
 function applyLang() {
   document.documentElement.lang = S.lang;
-  $$('[data-i18n]').forEach(e => { const v = L()[e.dataset.i18n]; if (typeof v === 'string') e.textContent = v; });
+  $$('[data-i18n]').forEach(e => { const v = L()[e.dataset.i18n]; if (typeof v === 'string') e.textContent = v; else if (typeof v === 'function' && /wiApril|wiJuly/.test(e.dataset.i18n)) e.textContent = v(PRESET_YEAR); });
   $$('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
   sliders();
-  if (S.plan) { $('#farmLine').textContent = `Huerta Tierra Blanca · Matamoros, Coahuila · ${S.plan.farm.area_ha} ha ${S.lang === 'es' ? 'de nogal' : 'pecan'}`; renderView($('#viewToday'), S.plan, { map: true }); }
+  if (S.plan) { $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name); renderView($('#viewToday'), S.plan, { map: true }); }
   if (S.wplan) renderView($('#viewWhatIf'), S.wplan, { replay: S.wplan.date !== S.today });
   if (!$('#tab-tech').hidden) renderTech();
   document.title = S.lang === 'es' ? 'Acuífero — ¿cuándo prendo la bomba?' : 'Acuífero — when do I turn the pump on?';
@@ -347,7 +366,7 @@ function sliders() {
   $('#et0v').textContent = h ? `+${h}%` : L().wiNormalV;
 }
 $('#cap').oninput = sliders; $('#et0').oninput = sliders;
-$$('#dayPicks .pick').forEach(b => b.onclick = () => { $$('#dayPicks .pick').forEach(x => x.classList.toggle('on', x === b)); S.wiDay = b.dataset.day; $('#day').value = b.dataset.day === 'today' ? S.today : b.dataset.day; runWhatIf(); });
+$$('#dayPicks .pick').forEach(b => b.onclick = () => { $$('#dayPicks .pick').forEach(x => x.classList.toggle('on', x === b)); S.wiDay = { today: 'today', spring: `${PRESET_YEAR}-04-15`, summer: `${PRESET_YEAR}-07-15` }[b.dataset.day]; $('#day').value = S.wiDay === 'today' ? S.today : S.wiDay; runWhatIf(); });
 $('#day').max = S.today; $('#day').value = S.today;
 $('#day').onchange = () => { $$('#dayPicks .pick').forEach(x => x.classList.remove('on')); S.wiDay = $('#day').value === S.today ? 'today' : $('#day').value; };
 $('#runWhatIf').onclick = runWhatIf;
@@ -358,24 +377,26 @@ const TECH = {
     title: 'Detalles técnicos', who: '(para agrónomos, ingenieros y jurado)',
     intro: 'Cómo se calcula el plan de hoy, los motores de optimización para granjas con varios pozos y de dónde sale cada número.',
     planNums: 'El plan de hoy, en números', csv: 'Descargar bitácora de cumplimiento CONAGUA (CSV)',
-    planNote: 'Optimizado = bombear en las horas más baratas (óptimo comprobable para un pozo). Comparación = la misma agua con un temporizador fijo desde las 08:00. Sombreado = tarifa nocturna 9-N de CFE (00:00–08:00).',
-    optimized: 'Optimizado', fixed: 'Temporizador fijo 08:00',
+    planNote: (t, c) => `Optimizado = bombear en las horas más baratas (óptimo comprobable para un pozo). Comparación = la misma agua con un temporizador fijo desde las ${t}. Sombreado = horas de luz barata (${c}).`,
+    optimized: 'Optimizado', fixed: t => `Temporizador fijo ${t}`,
     et0: 'Evapotranspiración de referencia (ET₀)', et0Src: live => live ? 'Open-Meteo en el bloque' : 'Archivo ERA5',
     kc: 'Coeficiente de cultivo (Kc)', etc: 'Demanda del cultivo (ETc)', etcSub: m => `${m} m³ incluyendo pérdidas del goteo`,
     cost: 'Costo: optimizado vs. fijo', costSub: (k, p) => `${k} kWh · ahorro ${p}%`,
     farmTitle: 'La huerta y de dónde salen sus datos',
     location: 'Ubicación', block: 'Bloque', trees: 'Árboles', years: 'años', irrigation: 'Riego (publicado)',
-    practice: d => `goteo subterráneo, diario, ${d} mm/día, marzo–noviembre`, soil: 'Suelo (SoilGrids)',
+    practice: (d, s0, s1) => `${d} mm/día publicados, temporada de ${s0} a ${s1}`, soil: 'Suelo (SoilGrids)',
+    months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    methods: { drip: 'goteo', surface: 'gravedad', sprinkler: 'aspersión', microsprinkler: 'microaspersión' },
     soilV: (fc, wp) => `capacidad de campo ${fc} · punto de marchitez ${wp} m³/m³`,
     flow: 'Gasto del pozo (derivado)', power: 'Potencia de la bomba (derivada)', source: 'Fuente',
     srcTitle: 'Fuentes de datos ahora',
     srcLegend: 'en vivo = consultado ahora · reciente = consultado hace poco · histórico = registro del pasado · desactualizado = última consulta (la fuente bloquea solicitudes) · derivado = calculado con datos publicados',
-    srcRows: { weather: 'Clima en el bloque', prices: z => `Precios de la luz, zona CENACE LAGUNA (${z})`, cfe: (m, y, d, n) => `Tarifa 9-N de CFE ${m}/${y}: $${d} día · $${n} noche`,
-      aquifer: 'Acuífero 0523 Principal-Región Lagunera', farm: 'Huerta (ubicación, bloque, árboles, práctica)', soil: 'Agua del suelo en el bloque',
+    srcRows: { weather: 'Clima en el bloque', prices: (zn, z) => `Precios de la luz, zona CENACE ${zn} (${z})`, cfe: (m, y, d, n) => `Tarifa 9-N de CFE ${m}/${y}: $${d} día · $${n} noche`,
+      aquifer: (c, n) => `Acuífero ${c} ${n || ''}`, farm: 'Huerta (ubicación, bloque, árboles, práctica)', soil: 'Agua del suelo en el bloque',
       kc: 'Coeficiente de cultivo por temporada', hyd: 'Profundidad del agua, hidráulica del acuífero', well: 'Gasto del pozo y potencia de la bomba', fx: 'Dólar → peso' },
     srcNames: { forecast: 'Pronóstico de Open-Meteo', archive: 'Archivo ERA5', cfe: 'Páginas de tarifas de CFE', derived: 'derivado de datos publicados' },
     status: { live: 'en vivo', cache: 'reciente', archive: 'histórico', stored: 'guardado', published: 'publicado', stale: 'desactualizado', derived: 'derivado', fallback: 'respaldo' },
-    notSourced: 'Sin fuente de datos: la cuota de agua es un escenario hasta poder leer la concesión de CONAGUA en el REPDA; el temporizador de comparación empieza a las 08:00 (inicio de la tarifa de día 9-N) por convención; los pozos del motor son sintéticos, construidos con los datos del bloque real.',
+    notSourced: 'Sin fuente de datos: la cuota de agua es un escenario hasta poder leer la concesión de CONAGUA en el REPDA; el temporizador de comparación empieza al terminar las horas de luz barata, por convención; los pozos del motor son sintéticos, construidos con los datos del bloque real.',
     engTitle: 'Motor de optimización para varios pozos',
     engIntro: 'Un solo bloque con un solo pozo no necesita optimizador: las horas más baratas son comprobablemente lo mejor. Las granjas o distritos con varios pozos que comparten una sola cuota de agua sí lo necesitan. Abajo: 8 pozos sintéticos construidos con los datos de esta huerta y los datos de hoy, resueltos por cada motor; un enrutador entrega el mejor resultado comprobado.',
     solving: 'Resolviendo el caso de 8 pozos…',
@@ -402,24 +423,26 @@ const TECH = {
     title: 'Technical details', who: '(for agronomists, engineers and judges)',
     intro: "How today's plan is computed, the optimization engines behind multi-well farms, and where every number comes from.",
     planNums: "Today's plan, in numbers", csv: 'Download CONAGUA compliance log (CSV)',
-    planNote: 'Optimized = pump in the cheapest hours (provably optimal for one well). Comparison = same water, fixed timer from 08:00. Shaded = CFE 9-N night rate (00:00–08:00).',
-    optimized: 'Optimized', fixed: 'Fixed 08:00 timer',
+    planNote: (t, c) => `Optimized = pump in the cheapest hours (provably optimal for one well). Comparison = same water, fixed timer from ${t}. Shaded = cheap-power hours (${c}).`,
+    optimized: 'Optimized', fixed: t => `Fixed ${t} timer`,
     et0: 'Reference ET₀', et0Src: live => live ? 'Open-Meteo at the block' : 'ERA5 archive',
     kc: 'Crop coefficient Kc', etc: 'Crop need (ETc)', etcSub: m => `${m} m³ incl. drip losses`,
     cost: 'Cost: optimized vs fixed', costSub: (k, p) => `${k} kWh · saved ${p}%`,
     farmTitle: 'The farm and where its data comes from',
     location: 'Location', block: 'Block', trees: 'Trees', years: 'yr', irrigation: 'Irrigation (published)',
-    practice: d => `subsurface drip, daily, ${d} mm/day, Mar–Nov`, soil: 'Soil (SoilGrids)',
+    practice: (d, s0, s1) => `${d} mm/day published, season ${s0} to ${s1}`, soil: 'Soil (SoilGrids)',
+    months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    methods: { drip: 'drip', surface: 'surface', sprinkler: 'sprinkler', microsprinkler: 'micro-sprinkler' },
     soilV: (fc, wp) => `field capacity ${fc} · wilting point ${wp} m³/m³`,
     flow: 'Well flow (derived)', power: 'Pump power (derived)', source: 'Source',
     srcTitle: 'Data sources right now',
     srcLegend: 'live = fetched now · cached = fetched recently · archive = historical record · stale = last fetch (source blocking requests) · derived = computed from published numbers',
-    srcRows: { weather: 'Weather at the block', prices: z => `Electricity prices, CENACE zone LAGUNA (${z})`, cfe: (m, y, d, n) => `CFE 9-N ${m}/${y}: $${d} day · $${n} night`,
-      aquifer: 'Aquifer 0523 Principal-Región Lagunera', farm: 'Farm (location, block, trees, practice)', soil: 'Soil water at the block',
+    srcRows: { weather: 'Weather at the block', prices: (zn, z) => `Electricity prices, CENACE zone ${zn} (${z})`, cfe: (m, y, d, n) => `CFE 9-N ${m}/${y}: $${d} day · $${n} night`,
+      aquifer: (c, n) => `Aquifer ${c} ${n || ''}`, farm: 'Farm (location, block, trees, practice)', soil: 'Soil water at the block',
       kc: 'Seasonal crop coefficient', hyd: 'Depth to water, aquifer hydraulics', well: 'Well flow and pump power', fx: 'USD → MXN' },
     srcNames: { forecast: 'Open-Meteo forecast', archive: 'ERA5 archive', cfe: 'CFE tariff pages', derived: 'derived from published data' },
     status: { live: 'live', cache: 'cached', archive: 'archive', stored: 'stored', published: 'published', stale: 'stale', derived: 'derived', fallback: 'fallback' },
-    notSourced: 'Not from a source: the water quota is a what-if until the CONAGUA concession can be read from REPDA; the comparison timer starts at 08:00 (start of the 9-N day rate) by convention; engine wells are synthetic, built from the real block.',
+    notSourced: 'Not from a source: the water quota is a what-if until the CONAGUA concession can be read from REPDA; the comparison timer starts when the cheap-power hours end, by convention; engine wells are synthetic, built from the real block.',
     engTitle: 'Multi-well optimization engine',
     engIntro: "One block and one well don't need an optimizer: the cheapest hours are provably best. Farms or districts with several wells sharing one water quota do. Below: 8 synthetic wells built from this farm's specs and today's data, solved by every engine; a router ships the best proven result.",
     solving: 'Solving the 8-well instance…',
@@ -448,8 +471,8 @@ const loc = () => S.lang === 'es' ? 'es-MX' : 'en-US';
 const fmt = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString(loc(), { maximumFractionDigits: d, minimumFractionDigits: d });
 const mxn = v => `$${fmt(v)}`;
 const secs = s => s == null ? '—' : s < 1 ? `${fmt(s * 1000)} ms` : `${fmt(s, 1)} s`;
-function hoursHTML(hourly, ghost = false) {
-  return hourly.map((f, h) => `<div class="hr ${h < 8 ? 'night' : ''} ${ghost ? 'ghost' : ''}">${f > 0 ? `<div class="fill" style="width:${100 * f}%"></div>` : ''}</div>`).join('');
+function hoursHTML(hourly, ghost = false, cheap = []) {
+  return hourly.map((f, h) => `<div class="hr ${cheap.includes(h) ? 'night' : ''} ${ghost ? 'ghost' : ''}">${f > 0 ? `<div class="fill" style="width:${100 * f}%"></div>` : ''}</div>`).join('');
 }
 function techSkeleton() {
   const x = TT();
@@ -459,9 +482,9 @@ function techSkeleton() {
     <div class="t-card p-5">
       <div class="flex items-baseline justify-between flex-wrap gap-2 mb-1"><div class="font-semibold">${x.planNums}</div>
         <button class="btn-2 text-sm" id="csvBtn">${x.csv}</button></div>
-      <div class="text-xs muted mb-3">${x.planNote}</div>
+      <div class="text-xs muted mb-3">${x.planNote(S.plan ? `${String(S.plan.scenario.fixed_timer_start_h).padStart(2, '0')}:00` : '', S.plan ? hourRanges(S.plan.context.cheap_hours) : '')}</div>
       <div class="text-xs font-semibold mb-1">${x.optimized}</div><div class="grid gap-[3px]" style="grid-template-columns:repeat(24,1fr)" id="tOpt"></div>
-      <div class="text-xs font-semibold mt-3 mb-1 muted">${x.fixed}</div><div class="grid gap-[3px]" style="grid-template-columns:repeat(24,1fr)" id="tFixed"></div>
+      <div class="text-xs font-semibold mt-3 mb-1 muted">${x.fixed(S.plan ? `${String(S.plan.scenario.fixed_timer_start_h).padStart(2, '0')}:00` : '')}</div><div class="grid gap-[3px]" style="grid-template-columns:repeat(24,1fr)" id="tFixed"></div>
       <div class="flex justify-between text-[11px] faint mt-1 num"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4" id="tAgro"></div></div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -491,34 +514,37 @@ function renderTech() {
   const x = TT(), a = p.agronomy, f = p.farm;
   S.charts.forEach(c => c.destroy()); S.charts = [];
   techSkeleton();
-  $('#tOpt').innerHTML = hoursHTML(p.optimized.hourly);
-  $('#tFixed').innerHTML = hoursHTML(p.fixed_timer_same_water.hourly, true);
+  $('#tOpt').innerHTML = hoursHTML(p.optimized.hourly, false, p.context.cheap_hours);
+  $('#tFixed').innerHTML = hoursHTML(p.fixed_timer_same_water.hourly, true, p.context.cheap_hours);
   const tile = (l, v, n) => `<div class="rounded-xl p-3" style="background:#f6f8f5"><div class="text-xs muted">${l}</div><div class="text-lg font-semibold num mt-1">${v}</div><div class="text-xs muted">${n}</div></div>`;
   $('#tAgro').innerHTML = tile(x.et0, `${fmt(a.et0_mm, 1)} mm`, x.et0Src(p.is_today)) +
     tile(x.kc, fmt(a.kc, 2), `FAO-56 · ${x.stages[a.stage] || a.stage}`) + tile(x.etc, `${fmt(a.etc_mm, 1)} mm`, x.etcSub(fmt(a.need_m3))) +
     tile(x.cost, `${mxn(p.optimized.pump_cost_mxn)} / ${mxn(p.fixed_timer_same_water.pump_cost_mxn)}`, x.costSub(fmt(p.optimized.energy_kwh), fmt(p.savings.pct)));
   const b = f.block, o2 = f.orchard, pr = f.practice;
   const fact = (k, v) => `<div class="flex justify-between gap-4 border-b pb-2" style="border-color:var(--line)"><span class="muted">${k}</span><span class="text-right">${v}</span></div>`;
-  $('#farmFacts').innerHTML = fact(x.location, '25°25′ N, 103°18′ W · 1200 m (±1 km)') + fact(x.block, `${b.ns_m} × ${b.ew_m} m = ${fmt(f.area_ha, 1)} ha`) +
-    fact(x.trees, `${o2.cultivars} · ${o2.tree_age_years} ${x.years} · ${o2.spacing}`) + fact(x.irrigation, x.practice(fmt(pr.mean_depth_mm_day, 1))) +
+  const dms = (v, pos, neg) => { const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60); return `${d}°${String(m).padStart(2, '0')}′ ${v >= 0 ? pos : neg}`; };
+  const season = pr && pr.season ? [x.months[pr.season.start[0] - 1], x.months[pr.season.end[0] - 1]] : null;
+  $('#farmFacts').innerHTML = fact(x.location, `${p.context.location_label} · ${dms(f.lat, 'N', 'S')}, ${dms(f.lon, 'E', 'W')}${b.elev_m ? ` · ${fmt(b.elev_m)} m` : ''}${b.uncertainty_m ? ` (±${fmt(b.uncertainty_m / 1000, 1)} km)` : ''}`) + fact(x.block, `${b.ns_m} × ${b.ew_m} m = ${fmt(f.area_ha, 1)} ha`) +
+    (o2 ? fact(x.trees, `${o2.cultivars} · ${o2.tree_age_years} ${x.years} · ${o2.spacing}`) : '') +
+    fact(x.irrigation, `${x.methods[f.irrigation_method] || f.irrigation_method}${pr && pr.mean_depth_mm_day && season ? ' · ' + x.practice(fmt(pr.mean_depth_mm_day, 1), season[0], season[1]) : ''}`) +
     fact(x.soil, x.soilV(f.fc, f.wp)) +
     fact(x.flow, `${fmt(f.flow_m3h, 1)} m³/h`) + `<div class="text-xs muted">${S.lang === 'es' ? (f.flow_provenance_es || f.flow_provenance) : f.flow_provenance}</div>` +
     fact(x.power, `${fmt(f.pump_kw, 1)} kW`) + `<div class="text-xs muted">${S.lang === 'es' ? (f.pump_provenance_es || f.pump_provenance) : f.pump_provenance}</div>` +
-    `<div class="text-xs muted pt-1">${x.source}: Zermeño González et al. (2014), <i>Terra Latinoamericana</i> 32(1).</div>`;
+    (p.context.source_short ? `<div class="text-xs muted pt-1">${x.source}: ${p.context.source_short}</div>` : '');
   renderSources(); loadEngine();
 }
 function renderSources() {
   const Lv = S.live, p = S.plan, x = TT(); if (!Lv) return;
-  const ww = Lv.well_weather[p.farm.id] || {}, z = Lv.cenace.LAGUNA || {}, aq = Lv.aquifers, r = x.srcRows, nm = x.srcNames;
+  const ww = Lv.well_weather[p.farm.id] || {}, ctx = p.context, z = Lv.cenace[ctx.cenace_zone] || {}, aq = Lv.aquifers, r = x.srcRows, nm = x.srcNames;
   const rows = [
     [r.weather, p.is_today ? nm.forecast : nm.archive, ww.source || 'fallback'],
-    [r.prices(z.date || '—'), 'CENACE SW-PEND', z.source || 'fallback'],
+    [r.prices(ctx.cenace_zone, z.date || '—'), 'CENACE SW-PEND', z.source || 'fallback'],
     [r.cfe(Lv.cfe.month, Lv.cfe.year, Lv.cfe['9N_day'], Lv.cfe['9N_night']), nm.cfe, Lv.cfe.source],
-    [r.aquifer, (aq.aquifers['0523'] || {}).note || 'CONAGUA SIGAGIS', (aq.aquifers['0523'] || {}).note ? 'published' : aq.source],
-    [r.farm, 'Zermeño González et al. 2014', 'published'],
+    [r.aquifer(ctx.aquifer_code, ctx.aquifer_name), ctx.aquifer_note || 'CONAGUA SIGAGIS', ctx.aquifer_note ? 'published' : aq.source],
+    ...(ctx.source_short ? [[r.farm, ctx.source_short, 'published']] : []),
     [r.soil, 'ISRIC SoilGrids v2', 'stored'],
     [r.kc, 'FAO-56, tablas 11–12'.replace('tablas', S.lang === 'es' ? 'tablas' : 'Tables'), 'published'],
-    [r.hyd, 'CONAGUA DR_0523', 'published'],
+    [r.hyd, `CONAGUA DR_${ctx.aquifer_code}`, 'published'],
     [r.well, nm.derived, 'derived'],
     [r.fx, 'Frankfurter / BCE'.replace('BCE', S.lang === 'es' ? 'BCE' : 'ECB'), Lv.fx.source],
   ];

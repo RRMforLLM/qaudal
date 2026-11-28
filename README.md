@@ -23,19 +23,27 @@ The previous 8-well example farm on Chihuahua fields is kept in `data/farm_profi
 
 ## Interface
 
-- **Today's plan** (farm owner or irrigation manager):
-  - savings against a fixed daytime timer;
-  - how much of the CONAGUA quota the plan uses;
-  - the pump schedule for each well;
-  - a map of the wells;
-  - the Spanish WhatsApp message for the field operator;
-  - a CSV compliance log for CONAGUA reporting.
-- **Simulate:** set the water quota, a heatwave, the tariff and the number of wells, then compare the plan with the fixed timer.
-- **Engine** (for technical judges): which solver the router chose and why, every solver's results, the scaling charts, and the QAOA quantum lane.
+Farmer-first, **Spanish by default** with an English toggle; every screen switches language. Works on a phone.
 
-The dispatch message is built in `backend/dispatch.py`. Actually sending it needs the WhatsApp
-Business API or an SMS gateway, which the demo doesn't connect. Well locations on the map are
-illustrative.
+- **Hoy / Today** (for the grower):
+  - the instruction itself, e.g. *"Prende la bomba a las 12 de la noche · Apágala a las 4:55 de la madrugada"*;
+  - a 24-hour bar with the cheap-power hours shaded;
+  - a **Send by WhatsApp** button that opens WhatsApp with the Spanish message ready for the field operator;
+  - three plain answers: how much water, how much is saved, whether the quota is exceeded;
+  - *¿Por qué este plan?* in everyday words;
+  - the orchard on satellite imagery.
+- **¿Y si…? / What if…?:** pick a day (today, a spring or summer day of last season, or any date), cut the
+  water allowance, or add heat, and see the same plain view.
+- **Detalles técnicos / Technical details:** hours and costs, ET₀/Kc/ETc, farm provenance, data-source
+  status, the multi-well solver engine and charts, QAOA, and the CONAGUA CSV log.
+
+Everything farm-specific on screen comes from the API, which reads `data/farm_profile.json` and the live
+sources: farm name and location, crop, coordinates, price zone, aquifer, cheap-power hours and prices, and
+the comparison timer. Swapping the farm profile changes the screens with no front-end edits. The front end
+only holds the interface text in two languages.
+
+The dispatch message is built in `backend/dispatch.py`. The WhatsApp button uses a `wa.me` link (the user
+picks the contact); automatic sending would need the WhatsApp Business API.
 
 ## Run it (≈ 60 s)
 

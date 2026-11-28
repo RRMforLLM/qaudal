@@ -18,7 +18,9 @@
     "lon": -103.3,
     "ns_m": 1120,
     "ew_m": 400,
-    "provenance": "published: property Tierra Blanca, ejido Mieleras, Matamoros, Coahuila; 25°25' N, 103°18' W, 1200 m; study area 1120 m N–S × 400 m E–W. Coordinates are given to the arc-minute, so the position is accurate to about ±1 km."
+    "provenance": "published: property Tierra Blanca, ejido Mieleras, Matamoros, Coahuila; 25°25' N, 103°18' W, 1200 m; study area 1120 m N–S × 400 m E–W. Coordinates are given to the arc-minute, so the position is accurate to about ±1 km.",
+    "elev_m": 1200,
+    "uncertainty_m": 1000
    },
    "orchard": {
     "cultivars": "Wichita, Western Schley",
@@ -51,5 +53,7 @@
    "flow_provenance_es": "derivado (criterio de diseño: dimensionar el pozo para la demanda del mes pico en 20 h de bombeo): ET0 media del mes pico en el bloque = 8.13 mm/día en junio (ERA5 vía archivo de Open-Meteo, 2021–2025) × Kc medio del nogal FAO-56 1.10 ÷ eficiencia del goteo 0.90 × 44.8 ha × 10 m³/(mm·ha) = 4,451 m³/día ÷ 20 h = 222.6 m³/h (62 L/s). No hay prueba de bombeo publicada; reemplazar con el gasto medido del pozo.",
    "pump_provenance_es": "derivado: P = ρ·g·Q·H / η con Q = 222.6 m³/h, H = 140 m de profundidad al nivel del agua en la zona Torreón–Matamoros (CONAGUA DR_0523, piezometría de 1999) + 10 m de presión de operación del goteo subterráneo, η = 0.60 (eficiencia electromecánica, rango 50–69 % en el censo de pozos de Chihuahua)."
   }
- ]
+ ],
+ "location_label": "ejido Mieleras, Matamoros, Coahuila",
+ "source_short": "Zermeño González et al. (2014), Terra Latinoamericana 32(1)"
 }

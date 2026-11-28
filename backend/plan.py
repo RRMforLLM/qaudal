@@ -48,6 +48,9 @@ def _metrics(on: list[float], price: list[float], kw: float, flow: float) -> dic
 
 
 def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricing: str = "cfe9n") -> dict:
+    import json
+    from .farm import PROFILE
+    profile = json.loads(PROFILE.read_text())
     w = load_farm()[0]
     day = date.fromisoformat(live["date"])
     wx = live.get("well_weather", {}).get(w["id"]) or live["sites"][w["site"]]["weather"]
@@ -70,10 +73,21 @@ def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricin
     fixed_same = _metrics(_fill(fixed_order, deliver_m3 / flow), price, kw, flow)       # same water, fixed timer
 
     published = (w.get("practice") or {}).get("mean_depth_mm_day")
+    site = live["sites"][w["site"]]
+    aq_code = w.get("aquifer") or site["aquifer"]
+    aq = live["aquifers"]["aquifers"].get(aq_code, {})
+    lo, hi = min(price), max(price)
+    cheap_hours = [h for h in range(24) if price[h] <= lo + 1e-9] if pricing == "cfe9n" else sorted(opt_order[:8])
     saved = fixed_same["pump_cost_mxn"] - opt["pump_cost_mxn"]
     return {
         "date": live["date"], "is_today": live.get("is_today"),
-        "scenario": {"cap_pct": cap_pct, "et0_mult": et0_mult, "pricing": pricing},
+        "scenario": {"cap_pct": cap_pct, "et0_mult": et0_mult, "pricing": pricing,
+                     "fixed_timer_start_h": FIXED_TIMER_START_H},
+        "context": {"farm_name": profile.get("farm_name"), "location_label": profile.get("location_label"),
+                    "source_short": profile.get("source_short"), "crop": w["crop"], "site_name": site["name"],
+                    "cenace_zone": site["cenace_zone"], "aquifer_code": aq_code, "aquifer_name": aq.get("name"),
+                    "aquifer_note": aq.get("note"), "cheap_hours": cheap_hours,
+                    "price_low_mxn_kwh": lo, "price_high_mxn_kwh": hi},
         "farm": {k: w.get(k) for k in ("id", "well", "name", "crop", "area_ha", "lat", "lon", "geometry", "fc", "wp",
                                        "irrigation_method", "flow_m3h", "pump_kw", "flow_provenance",
                                        "pump_provenance", "flow_provenance_es", "pump_provenance_es", "block", "orchard", "practice", "site", "aquifer")},
