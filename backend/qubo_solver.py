@@ -34,16 +34,23 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp, minimize
 from scipy.sparse import coo_matrix
 
-FORMULATION = "v5-tierra-blanca"
+FORMULATION = "v6-lagunera-hydraulics"
 WINDOWS = ["00–06", "06–12", "12–18", "18–24"]
 T = len(WINDOWS)
 HOURS_PER_WINDOW = 24 // T
-# Aquifer hydraulics for well interference (Theis). Transmissivity: CONAGUA, "Determinación de la
-# Disponibilidad de Agua en el Acuífero Meoqui-Delicias" (DR_0831), Tabla 6 flow cells, T = 0.0006 m²/s.
-# Storativity ≈ 0.001 over most of the plain (CONAGUA 2020, as cited in UNAM specialization thesis).
+# Aquifer hydraulics for well interference (Theis), per CONAGUA aquifer code. Each well uses its own aquifer.
+#  0831 Meoqui-Delicias: DR_0831 Tabla 6 flow cells, T = 0.0006 m²/s; storativity ≈ 0.001 over most of the plain
+#       (CONAGUA 2020, as cited in a UNAM specialization thesis).
+#  0523 Principal-Región Lagunera: DR_0523 §5.2 gives T = 0.079e-3 … 6.04e-3 and S = 9.936e-3 … 0.01245.
+#       The report prints T in "m²/día", but its hydraulic conductivity (0.28e-5 … 6.37e-5 m/s) over ~100 m of
+#       saturated alluvium implies T of order 1e-3 m²/s, so we read T as m²/s (inferred: likely a unit typo).
+#       Geometric means of the published ranges: T = 6.9e-4 m²/s, S = 0.0111.
+AQUIFER_HYDRAULICS = {
+    "0831": {"T_m2s": 0.0006, "S": 0.001, "source": "CONAGUA DR_0831; CONAGUA 2020"},
+    "0523": {"T_m2s": 6.9e-4, "S": 0.0111, "source": "CONAGUA DR_0523 (T units inferred as m²/s)"},
+}
+DEFAULT_AQUIFER = "0831"
 # Wire-to-water pump efficiency 0.60: JMAS Chihuahua well survey, most pumps 50–69 %.
-AQUIFER_T_M2S = 0.0006
-AQUIFER_S = 0.001
 PUMP_EFFICIENCY = 0.60
 DAY_RADIATION_WM2 = 50.0  # a window counts as daytime when mean shortwave radiation exceeds this
 LOCAL_MAX_QUBITS = 20
@@ -101,11 +108,15 @@ def _distances_m(parcels: list[dict]) -> np.ndarray:
     return 2 * 6_371_000 * np.arcsin(np.sqrt(a))
 
 
-def theis_drawdown(Q_m3s: np.ndarray, r_m: np.ndarray, t_s: float) -> np.ndarray:
-    """Drawdown (m) at distance r after pumping Q for t seconds: s = Q/(4πT)·W(u), u = r²S/(4Tt)."""
+def theis_drawdown(Q_m3s: np.ndarray, r_m: np.ndarray, t_s: float, T_m2s=None, S=None) -> np.ndarray:
+    """Drawdown (m) at distance r after pumping Q for t seconds: s = Q/(4πT)·W(u), u = r²S/(4Tt).
+    T and S may be scalars or arrays broadcastable to r (e.g. per observing well)."""
     from scipy.special import exp1
-    u = np.maximum(r_m, 1.0) ** 2 * AQUIFER_S / (4 * AQUIFER_T_M2S * t_s)
-    return Q_m3s / (4 * math.pi * AQUIFER_T_M2S) * np.where(u < 50, exp1(np.minimum(u, 50)), 0.0)
+    h = AQUIFER_HYDRAULICS[DEFAULT_AQUIFER]
+    T_m2s = h["T_m2s"] if T_m2s is None else T_m2s
+    S = h["S"] if S is None else S
+    u = np.maximum(r_m, 1.0) ** 2 * S / (4 * T_m2s * t_s)
+    return Q_m3s / (4 * math.pi * T_m2s) * np.where(u < 50, exp1(np.minimum(u, 50)), 0.0)
 
 
 # --------------------------------------------------------------------------- instance
@@ -187,7 +198,11 @@ def build_instance(n_qubits: int, live: dict, cap_pct: float = 100.0, et0_mult: 
 
     # Theis interference: extra lift on well i while j pumps in the same 6-h window → extra energy cost
     Qs = np.array([p["flow_m3h"] for p in parcels]) / 3600
-    s_ij = theis_drawdown(Qs[None, :], _distances_m(parcels), HOURS_PER_WINDOW * 3600)  # drawdown at i from j
+    aq = [p.get("aquifer") or live["sites"][p["site"]]["aquifer"] for p in parcels]
+    hyd = [AQUIFER_HYDRAULICS.get(a, AQUIFER_HYDRAULICS[DEFAULT_AQUIFER]) for a in aq]
+    T_i = np.array([h["T_m2s"] for h in hyd])[:, None]   # aquifer under the observing well i
+    S_i = np.array([h["S"] for h in hyd])[:, None]
+    s_ij = theis_drawdown(Qs[None, :], _distances_m(parcels), HOURS_PER_WINDOW * 3600, T_i, S_i)  # at i from j
     np.fill_diagonal(s_ij, 0.0)
     head = PUMP_EFFICIENCY * np.array([p["pump_kw"] for p in parcels]) * 1000 / (1000 * 9.81 * Qs)  # m
     frac = s_ij / head[:, None]                                                   # extra energy fraction for i

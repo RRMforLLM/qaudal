@@ -117,7 +117,7 @@ Published sources:
 | ISRIC SoilGrids v2 | field capacity and wilting point at each field |
 | FAO-56 Tables 11–12 | seasonal crop coefficient for the plan date (out of season → no irrigation demand) |
 | FAO Irrigation Water Management TM4; Playán et al. 2005 | water reaching the crop: drip 90 %, surface 60 %; sprinkler/micro-sprinkler 84.6 % by day vs 91.5 % at night (day/night from live solar radiation) |
-| CONAGUA DR_0831 (Meoqui-Delicias); CONAGUA 2020 via UNAM thesis | transmissivity 0.0006 m²/s and storativity 0.001 for Theis well interference |
+| CONAGUA DR_0523 (Lagunera) and DR_0831 (Meoqui-Delicias) | transmissivity and storativity for Theis well interference, per aquifer (0523 T units inferred as m²/s) |
 | JMAS Chihuahua well survey | 60 % wire-to-water pump efficiency (survey range 50–69 %) |
 
 Still not from a source, and labeled in the app:
@@ -157,7 +157,7 @@ The saving tops out at 8 night hours × ($0.74 − $0.37)/kWh × 151.7 kW ≈ $4
 
 **Multi-well benchmark** (synthetic wells with the real block's specs, 15 Jul 2025, 60 % quota): the
 exact MILP proves the optimum at every size tested, up to 250 wells (1,000 variables) in 0.9 s. Simulated
-annealing reaches 0.94–1.00 of it, simulated bifurcation 0.89–0.99, QAOA 0.996–1.00 at 12–20 qubits, and
+annealing reaches 0.94–1.00 of it, simulated bifurcation 0.89–0.99, QAOA 0.99–1.00 at 12–20 qubits, and
 rule-based greedy 0.68–0.78. In earlier, tighter configurations (smaller wells, so more windows needed)
 the MILP could not finish in 2 s at 250 wells and the router handed off to simulated bifurcation. That
 handoff depends on the instance, and the dashboard reports whatever the current benchmark shows.

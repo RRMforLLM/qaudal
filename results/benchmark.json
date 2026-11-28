@@ -1,6 +1,6 @@
 {
- "timestamp": "2026-11-28T16:52",
- "formulation": "v5-tierra-blanca",
+ "timestamp": "2026-11-28T17:11",
+ "formulation": "v6-lagunera-hydraulics",
  "scenario": {
   "cap_pct": 60.0,
   "et0_mult": 1.0,
@@ -9,25 +9,25 @@
  },
  "angles": {
   "gammas": [
-   0.14056511068763894,
-   0.35331660175052687
+   0.14056606144717185,
+   0.35331686961218833
   ],
   "betas": [
-   0.07462499135307976,
-   -0.41764463230150206
+   0.07462332851810316,
+   -0.41764600105672317
   ]
  },
  "training": {
   "gammas": [
-   0.14056511068763894,
-   0.35331660175052687
+   0.14056606144717185,
+   0.35331686961218833
   ],
   "betas": [
-   0.07462499135307976,
-   -0.41764463230150206
+   0.07462332851810316,
+   -0.41764600105672317
   ],
-  "cvar": -403319.161460962,
-  "p_optimal": 0.0020509071093798925,
+  "cvar": -403319.2197729903,
+  "p_optimal": 0.0020509082729360333,
   "evaluations": 55
  },
  "data_sources": {
@@ -38,7 +38,7 @@
  "runs": [
   {
    "n_qubits": 12,
-   "formulation": "v5-tierra-blanca",
+   "formulation": "v6-lagunera-hydraulics",
    "scenario": {
     "cap_pct": 60.0,
     "et0_mult": 1.0,
@@ -270,7 +270,7 @@
    ],
    "quota_m3": 5140.8,
    "optimum": {
-    "net_value_mxn": 40676.268531000984,
+    "net_value_mxn": 40676.39400000001,
     "proven": true,
     "schedule": [
      [
@@ -301,13 +301,13 @@
     ],
     "lambda": 17931.39004560778,
     "q_target": 4525.8,
-    "max_interference_m": 0.01362149855633321,
-    "max_interference_frac": 9.220867453551076e-05
+    "max_interference_m": 1.1780666898403603e-21,
+    "max_interference_frac": 7.974744301104124e-24
    },
    "router": {
     "engine": "exact",
-    "reason": "MILP proved optimality in 0.02 s",
-    "seconds": 0.020985126495361328
+    "reason": "MILP proved optimality in 0.04 s",
+    "seconds": 0.03592228889465332
    },
    "solvers": {
     "baseline": {
@@ -331,11 +331,11 @@
        0
       ]
      ],
-     "qubo_energy": 241407.82899876704,
-     "pump_cost_mxn": 4172.210052996427,
-     "interference_mxn": 0.46005299642748104,
+     "qubo_energy": 241407.36894577058,
+     "pump_cost_mxn": 4171.75,
+     "interference_mxn": 3.965658116318639e-20,
      "energy_kwh": 6150.0,
-     "mxn_per_kwh": 0.6784081386986061,
+     "mxn_per_kwh": 0.6783333333333333,
      "water_m3": 8568.0,
      "effective_water_m3": 7711.199999999999,
      "quota_m3": 5140.8,
@@ -344,9 +344,9 @@
      "need_met_pct": 100.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 55752.192000000025,
-     "net_value_mxn": 51579.98194700358,
-     "approx_ratio": 1.2680608081759626,
-     "seconds": 1.5974044799804688e-05
+     "net_value_mxn": 51580.44200000001,
+     "approx_ratio": 1.2680682068326903,
+     "seconds": 1.811981201171875e-05
     },
     "greedy": {
      "schedule": [
@@ -369,11 +369,11 @@
        0
       ]
      ],
-     "qubo_energy": -30422.13790703728,
-     "pump_cost_mxn": 1384.152285086483,
-     "interference_mxn": 0.05628508648292137,
+     "qubo_energy": -30422.194192123716,
+     "pump_cost_mxn": 1384.0960000000002,
+     "interference_mxn": 4.852746811365213e-21,
      "energy_kwh": 3067.2000000000003,
-     "mxn_per_kwh": 0.4512755233067563,
+     "mxn_per_kwh": 0.45125717266562343,
      "water_m3": 4326.0,
      "effective_water_m3": 3893.4,
      "quota_m3": 5140.8,
@@ -382,9 +382,9 @@
      "need_met_pct": 50.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 32522.11200000001,
-     "net_value_mxn": 31137.959714913526,
-     "approx_ratio": 0.7655067890797815,
-     "seconds": 3.0994415283203125e-05
+     "net_value_mxn": 31138.01600000001,
+     "approx_ratio": 0.7655058115525187,
+     "seconds": 3.1948089599609375e-05
     },
     "exact": {
      "schedule": [
@@ -407,11 +407,11 @@
        0
       ]
      ],
-     "qubo_energy": -39627.869645670755,
-     "pump_cost_mxn": 1137.8754689990258,
-     "interference_mxn": 0.12546899902567665,
+     "qubo_energy": -39627.995114669786,
+     "pump_cost_mxn": 1137.75,
+     "interference_mxn": 1.0815431226323563e-20,
      "energy_kwh": 3075.0,
-     "mxn_per_kwh": 0.3700408029265124,
+     "mxn_per_kwh": 0.37,
      "water_m3": 4284.0,
      "effective_water_m3": 3855.6,
      "quota_m3": 5140.8,
@@ -420,9 +420,9 @@
      "need_met_pct": 50.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 41814.14400000001,
-     "net_value_mxn": 40676.268531000984,
+     "net_value_mxn": 40676.39400000001,
      "approx_ratio": 1.0,
-     "seconds": 0.037027835845947266,
+     "seconds": 0.05061507225036621,
      "proven_optimal": true,
      "gap": 0.0
     },
@@ -447,11 +447,11 @@
        0
       ]
      ],
-     "qubo_energy": -39627.869645670755,
-     "pump_cost_mxn": 1137.8754689990258,
-     "interference_mxn": 0.12546899902567665,
+     "qubo_energy": -39627.995114669786,
+     "pump_cost_mxn": 1137.75,
+     "interference_mxn": 1.0815431226323563e-20,
      "energy_kwh": 3075.0,
-     "mxn_per_kwh": 0.3700408029265124,
+     "mxn_per_kwh": 0.37,
      "water_m3": 4284.0,
      "effective_water_m3": 3855.6,
      "quota_m3": 5140.8,
@@ -460,12 +460,12 @@
      "need_met_pct": 50.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 41814.14400000001,
-     "net_value_mxn": 40676.268531000984,
+     "net_value_mxn": 40676.39400000001,
      "approx_ratio": 1.0,
-     "seconds": 0.3752257823944092,
+     "seconds": 0.38159704208374023,
      "raw": {
-      "qubo_energy": -39627.869645670755,
-      "net_value_mxn": 40676.268531000984,
+      "qubo_energy": -39627.995114669786,
+      "net_value_mxn": 40676.39400000001,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
@@ -493,11 +493,11 @@
        0
       ]
      ],
-     "qubo_energy": -39378.76287481433,
-     "pump_cost_mxn": 1386.9822398554272,
-     "interference_mxn": 0.00023985542725202133,
+     "qubo_energy": -39378.763114669826,
+     "pump_cost_mxn": 1386.982,
+     "interference_mxn": 0.0,
      "energy_kwh": 3075.0,
-     "mxn_per_kwh": 0.45105113491233406,
+     "mxn_per_kwh": 0.45105105691056907,
      "water_m3": 4284.0,
      "effective_water_m3": 3855.6,
      "quota_m3": 5140.8,
@@ -506,16 +506,16 @@
      "need_met_pct": 50.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 41814.14400000001,
-     "net_value_mxn": 40427.16176014458,
-     "approx_ratio": 0.9938758696445682,
-     "seconds": 0.059926748275756836,
+     "net_value_mxn": 40427.16200000001,
+     "approx_ratio": 0.9938728098660861,
+     "seconds": 0.061540842056274414,
      "raw": {
-      "qubo_energy": -39378.76287481433,
-      "net_value_mxn": 40427.16176014458,
+      "qubo_energy": -39378.763114669826,
+      "net_value_mxn": 40427.16200000001,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
-      "approx_ratio": 0.9938758696445682
+      "approx_ratio": 0.9938728098660861
      }
     },
     "qaoa": {
@@ -539,11 +539,11 @@
        0
       ]
      ],
-     "qubo_energy": -39627.869645670755,
-     "pump_cost_mxn": 1137.8754689990258,
-     "interference_mxn": 0.12546899902567665,
+     "qubo_energy": -39627.995114669786,
+     "pump_cost_mxn": 1137.75,
+     "interference_mxn": 1.0815431226323563e-20,
      "energy_kwh": 3075.0,
-     "mxn_per_kwh": 0.3700408029265124,
+     "mxn_per_kwh": 0.37,
      "water_m3": 4284.0,
      "effective_water_m3": 3855.6,
      "quota_m3": 5140.8,
@@ -552,12 +552,12 @@
      "need_met_pct": 50.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 41814.14400000001,
-     "net_value_mxn": 40676.268531000984,
+     "net_value_mxn": 40676.39400000001,
      "approx_ratio": 1.0,
-     "seconds": 1.9004700183868408,
+     "seconds": 1.986833095550537,
      "raw": {
-      "qubo_energy": -39627.869645670755,
-      "net_value_mxn": 40676.268531000984,
+      "qubo_energy": -39627.995114669786,
+      "net_value_mxn": 40676.39400000001,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
@@ -571,12 +571,12 @@
     "shots": 1000,
     "angles": {
      "gammas": [
-      0.14056511068763894,
-      0.35331660175052687
+      0.14056606144717185,
+      0.35331686961218833
      ],
      "betas": [
-      0.07462499135307976,
-      -0.41764463230150206
+      0.07462332851810316,
+      -0.41764600105672317
      ]
     },
     "trained": null,
@@ -584,9 +584,9 @@
     "two_qubit_gates": 132,
     "statevector_bytes": 65536,
     "device": "Braket LocalSimulator (braket_sv)",
-    "mean_energy": 20420.828179441418,
-    "distinct_samples": 507,
-    "wall_s": 1.9004700183868408,
+    "mean_energy": 23252.257428159977,
+    "distinct_samples": 498,
+    "wall_s": 1.986833095550537,
     "aws_cost_usd": 0.0,
     "source": "live"
    },
@@ -599,37 +599,37 @@
      "quota_compliance_pct": 60.0
     },
     "greedy": {
-     "pump_cost_saved_mxn_day": 2788.0577679099442,
-     "pump_cost_saved_pct": 66.82448228865174,
-     "pump_cost_saved_mxn_month": 83641.73303729833,
+     "pump_cost_saved_mxn_day": 2787.6539999999995,
+     "pump_cost_saved_pct": 66.82217294900221,
+     "pump_cost_saved_mxn_month": 83629.61999999998,
      "aquifer_m3_saved_month": 127260.0,
      "quota_compliance_pct": 100.0
     },
     "exact": {
-     "pump_cost_saved_mxn_day": 3034.3345839974018,
+     "pump_cost_saved_mxn_day": 3034.0,
      "pump_cost_saved_pct": 72.72727272727273,
-     "pump_cost_saved_mxn_month": 91030.03751992206,
+     "pump_cost_saved_mxn_month": 91020.0,
      "aquifer_m3_saved_month": 128520.0,
      "quota_compliance_pct": 100.0
     },
     "sa": {
-     "pump_cost_saved_mxn_day": 3034.3345839974018,
+     "pump_cost_saved_mxn_day": 3034.0,
      "pump_cost_saved_pct": 72.72727272727273,
-     "pump_cost_saved_mxn_month": 91030.03751992206,
+     "pump_cost_saved_mxn_month": 91020.0,
      "aquifer_m3_saved_month": 128520.0,
      "quota_compliance_pct": 100.0
     },
     "sb": {
-     "pump_cost_saved_mxn_day": 2785.2278131410003,
-     "pump_cost_saved_pct": 66.75665361432812,
-     "pump_cost_saved_mxn_month": 83556.83439423001,
+     "pump_cost_saved_mxn_day": 2784.768,
+     "pump_cost_saved_pct": 66.7529933481153,
+     "pump_cost_saved_mxn_month": 83543.04000000001,
      "aquifer_m3_saved_month": 128520.0,
      "quota_compliance_pct": 100.0
     },
     "qaoa": {
-     "pump_cost_saved_mxn_day": 3034.3345839974018,
+     "pump_cost_saved_mxn_day": 3034.0,
      "pump_cost_saved_pct": 72.72727272727273,
-     "pump_cost_saved_mxn_month": 91030.03751992206,
+     "pump_cost_saved_mxn_month": 91020.0,
      "aquifer_m3_saved_month": 128520.0,
      "quota_compliance_pct": 100.0
     },
@@ -641,15 +641,15 @@
      "quantum_lane_usd_per_run": 0.00375,
      "quantum_lane_measured": false,
      "quantum_lane_mxn_month": 2.1950662500000004,
-     "customer_saving_mxn_month": 91030.03751992206,
-     "customer_roi_x": 6.167346715441874,
+     "customer_saving_mxn_month": 91020.0,
+     "customer_roi_x": 6.166666666666667,
      "assumptions": "SaaS 120 MXN/ha/month, one plan per day, 19.5117 MXN/USD (live), SV1 0.075 USD/min (AWS Price List)"
     }
    }
   },
   {
    "n_qubits": 20,
-   "formulation": "v5-tierra-blanca",
+   "formulation": "v6-lagunera-hydraulics",
    "scenario": {
     "cap_pct": 60.0,
     "et0_mult": 1.0,
@@ -1023,7 +1023,7 @@
    ],
    "quota_m3": 8186.4,
    "optimum": {
-    "net_value_mxn": 72042.06681084729,
+    "net_value_mxn": 72042.33000000002,
     "proven": true,
     "schedule": [
      [
@@ -1068,13 +1068,13 @@
     ],
     "lambda": 18019.7263533611,
     "q_target": 7571.4,
-    "max_interference_m": 0.013621498556442712,
-    "max_interference_frac": 9.17005258025164e-05
+    "max_interference_m": 1.178066689919482e-21,
+    "max_interference_frac": 7.93079663360172e-24
    },
    "router": {
     "engine": "exact",
-    "reason": "MILP proved optimality in 0.06 s",
-    "seconds": 0.0568540096282959
+    "reason": "MILP proved optimality in 0.04 s",
+    "seconds": 0.04458189010620117
    },
    "solvers": {
     "baseline": {
@@ -1110,11 +1110,11 @@
        0
       ]
      ],
-     "qubo_energy": 578119.3489995981,
-     "pump_cost_mxn": 6535.757026676057,
-     "interference_mxn": 0.9650266760564818,
+     "qubo_energy": 578118.3839729221,
+     "pump_cost_mxn": 6534.792,
+     "interference_mxn": 8.304773935173872e-20,
      "energy_kwh": 9633.6,
-     "mxn_per_kwh": 0.6784335063398995,
+     "mxn_per_kwh": 0.6783333333333333,
      "water_m3": 13644.0,
      "effective_water_m3": 12279.600000000002,
      "quota_m3": 8186.4,
@@ -1123,9 +1123,9 @@
      "need_met_pct": 100.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 92920.32000000004,
-     "net_value_mxn": 86384.56297332396,
-     "approx_ratio": 1.1990850179261812,
-     "seconds": 2.288818359375e-05
+     "net_value_mxn": 86385.52800000002,
+     "approx_ratio": 1.1990940326333144,
+     "seconds": 2.5987625122070312e-05
     },
     "greedy": {
      "schedule": [
@@ -1160,11 +1160,11 @@
        0
       ]
      ],
-     "qubo_energy": -44023.95195267256,
-     "pump_cost_mxn": 2406.3148082450584,
-     "interference_mxn": 0.20480824505774903,
+     "qubo_energy": -44024.15676091751,
+     "pump_cost_mxn": 2406.1100000000006,
+     "interference_mxn": 1.7630572986472518e-20,
      "energy_kwh": 5131.8,
-     "mxn_per_kwh": 0.4689026868243225,
+     "mxn_per_kwh": 0.4688627771931877,
      "water_m3": 7062.0,
      "effective_water_m3": 6355.8,
      "quota_m3": 8186.4,
@@ -1173,9 +1173,9 @@
      "need_met_pct": 50.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 51106.17600000002,
-     "net_value_mxn": 48699.86119175495,
-     "approx_ratio": 0.6759920050547782,
-     "seconds": 4.220008850097656e-05
+     "net_value_mxn": 48700.066000000006,
+     "approx_ratio": 0.6759923783697722,
+     "seconds": 4.291534423828125e-05
     },
     "exact": {
      "schedule": [
@@ -1210,11 +1210,11 @@
        0
       ]
      ],
-     "qubo_energy": -67879.936009611,
-     "pump_cost_mxn": 2294.18918909347,
-     "interference_mxn": 0.2631890934699496,
+     "qubo_energy": -67880.19919870445,
+     "pump_cost_mxn": 2293.926,
+     "interference_mxn": 2.264938345956511e-20,
      "energy_kwh": 5646.6,
-     "mxn_per_kwh": 0.4062956804260032,
+     "mxn_per_kwh": 0.4062490702369567,
      "water_m3": 8052.0,
      "effective_water_m3": 7246.8,
      "quota_m3": 8186.4,
@@ -1223,9 +1223,9 @@
      "need_met_pct": 60.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 74336.25600000002,
-     "net_value_mxn": 72042.06681090654,
-     "approx_ratio": 1.0000000000008225,
-     "seconds": 0.05951094627380371,
+     "net_value_mxn": 72042.33000000002,
+     "approx_ratio": 1.0,
+     "seconds": 0.04637598991394043,
      "proven_optimal": true,
      "gap": 0.0
     },
@@ -1262,11 +1262,11 @@
        0
       ]
      ],
-     "qubo_energy": -67879.936009611,
-     "pump_cost_mxn": 2294.18918909347,
-     "interference_mxn": 0.2631890934699496,
+     "qubo_energy": -67880.19919870445,
+     "pump_cost_mxn": 2293.926,
+     "interference_mxn": 2.264938345956511e-20,
      "energy_kwh": 5646.6,
-     "mxn_per_kwh": 0.4062956804260032,
+     "mxn_per_kwh": 0.4062490702369567,
      "water_m3": 8052.0,
      "effective_water_m3": 7246.8,
      "quota_m3": 8186.4,
@@ -1275,16 +1275,16 @@
      "need_met_pct": 60.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 74336.25600000002,
-     "net_value_mxn": 72042.06681090654,
-     "approx_ratio": 1.0000000000008225,
-     "seconds": 0.6791009902954102,
+     "net_value_mxn": 72042.33000000002,
+     "approx_ratio": 1.0,
+     "seconds": 0.6684720516204834,
      "raw": {
-      "qubo_energy": -67879.936009611,
-      "net_value_mxn": 72042.06681090654,
+      "qubo_energy": -67880.19919870445,
+      "net_value_mxn": 72042.33000000002,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
-      "approx_ratio": 1.0000000000008225
+      "approx_ratio": 1.0
      }
     },
     "sb": {
@@ -1320,11 +1320,11 @@
        0
       ]
      ],
-     "qubo_energy": -67129.5218552216,
-     "pump_cost_mxn": 3044.6033434829637,
-     "interference_mxn": 0.09534348296343861,
+     "qubo_energy": -67129.61719870451,
+     "pump_cost_mxn": 3044.5080000000003,
+     "interference_mxn": 8.222527260450012e-21,
      "energy_kwh": 5646.6,
-     "mxn_per_kwh": 0.5391923181176218,
+     "mxn_per_kwh": 0.5391754330039316,
      "water_m3": 8052.0,
      "effective_water_m3": 7246.8,
      "quota_m3": 8186.4,
@@ -1333,16 +1333,16 @@
      "need_met_pct": 60.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 74336.25600000002,
-     "net_value_mxn": 71291.65265651705,
-     "approx_ratio": 0.9895836670496904,
-     "seconds": 0.07303309440612793,
+     "net_value_mxn": 71291.748,
+     "approx_ratio": 0.9895813752831146,
+     "seconds": 0.07221484184265137,
      "raw": {
-      "qubo_energy": -67129.5218552216,
-      "net_value_mxn": 71291.65265651705,
+      "qubo_energy": -67129.61719870451,
+      "net_value_mxn": 71291.748,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
-      "approx_ratio": 0.9895836670496904
+      "approx_ratio": 0.9895813752831146
      }
     },
     "qaoa": {
@@ -1356,8 +1356,8 @@
       [
        1,
        0,
-       0,
-       1
+       1,
+       0
       ],
       [
        1,
@@ -1366,8 +1366,8 @@
        0
       ],
       [
-       1,
        0,
+       1,
        0,
        0
       ],
@@ -1378,11 +1378,11 @@
        0
       ]
      ],
-     "qubo_energy": -67617.31000961107,
-     "pump_cost_mxn": 2556.81518909347,
-     "interference_mxn": 0.2631890934699496,
+     "qubo_energy": -67412.88919870462,
+     "pump_cost_mxn": 2761.2360000000003,
+     "interference_mxn": 1.3671829604625732e-20,
      "energy_kwh": 5863.200000000001,
-     "mxn_per_kwh": 0.43607845359078146,
+     "mxn_per_kwh": 0.4709435120753172,
      "water_m3": 8052.0,
      "effective_water_m3": 7246.8,
      "quota_m3": 8186.4,
@@ -1391,16 +1391,16 @@
      "need_met_pct": 60.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 74336.25600000002,
-     "net_value_mxn": 71779.44081090654,
-     "approx_ratio": 0.9963545465647135,
-     "seconds": 0.9714510440826416,
+     "net_value_mxn": 71575.02000000002,
+     "approx_ratio": 0.9935133969153969,
+     "seconds": 0.6849160194396973,
      "raw": {
-      "qubo_energy": -67617.31000961107,
-      "net_value_mxn": 71779.44081090654,
+      "qubo_energy": -67412.88919870462,
+      "net_value_mxn": 71575.02000000002,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
-      "approx_ratio": 0.9963545465647135
+      "approx_ratio": 0.9935133969153969
      }
     }
    },
@@ -1410,12 +1410,12 @@
     "shots": 1000,
     "angles": {
      "gammas": [
-      0.14056511068763894,
-      0.35331660175052687
+      0.14056606144717185,
+      0.35331686961218833
      ],
      "betas": [
-      0.07462499135307976,
-      -0.41764463230150206
+      0.07462332851810316,
+      -0.41764600105672317
      ]
     },
     "trained": null,
@@ -1423,9 +1423,9 @@
     "two_qubit_gates": 380,
     "statevector_bytes": 16777216,
     "device": "Braket LocalSimulator (braket_sv)",
-    "mean_energy": 26566.387917514363,
-    "distinct_samples": 976,
-    "wall_s": 0.9714510440826416,
+    "mean_energy": 25664.28413755917,
+    "distinct_samples": 987,
+    "wall_s": 0.6849160194396973,
     "aws_cost_usd": 0.0,
     "source": "live"
    },
@@ -1438,37 +1438,37 @@
      "quota_compliance_pct": 60.0
     },
     "greedy": {
-     "pump_cost_saved_mxn_day": 4129.442218430999,
-     "pump_cost_saved_pct": 63.18230928072219,
-     "pump_cost_saved_mxn_month": 123883.26655292997,
+     "pump_cost_saved_mxn_day": 4128.682,
+     "pump_cost_saved_pct": 63.180006341441306,
+     "pump_cost_saved_mxn_month": 123860.45999999999,
      "aquifer_m3_saved_month": 197460.0,
      "quota_compliance_pct": 100.0
     },
     "exact": {
-     "pump_cost_saved_mxn_day": 4241.567837582586,
-     "pump_cost_saved_pct": 64.89788130541558,
-     "pump_cost_saved_mxn_month": 127247.03512747759,
+     "pump_cost_saved_mxn_day": 4240.866,
+     "pump_cost_saved_pct": 64.89672509851881,
+     "pump_cost_saved_mxn_month": 127225.98,
      "aquifer_m3_saved_month": 167760.0,
      "quota_compliance_pct": 100.0
     },
     "sa": {
-     "pump_cost_saved_mxn_day": 4241.567837582586,
-     "pump_cost_saved_pct": 64.89788130541558,
-     "pump_cost_saved_mxn_month": 127247.03512747759,
+     "pump_cost_saved_mxn_day": 4240.866,
+     "pump_cost_saved_pct": 64.89672509851881,
+     "pump_cost_saved_mxn_month": 127225.98,
      "aquifer_m3_saved_month": 167760.0,
      "quota_compliance_pct": 100.0
     },
     "sb": {
-     "pump_cost_saved_mxn_day": 3491.153683193093,
-     "pump_cost_saved_pct": 53.416209766424224,
-     "pump_cost_saved_mxn_month": 104734.61049579279,
+     "pump_cost_saved_mxn_day": 3490.284,
+     "pump_cost_saved_pct": 53.41078950944422,
+     "pump_cost_saved_mxn_month": 104708.52,
      "aquifer_m3_saved_month": 167760.0,
      "quota_compliance_pct": 100.0
     },
     "qaoa": {
-     "pump_cost_saved_mxn_day": 3978.9418375825867,
-     "pump_cost_saved_pct": 60.879586271985225,
-     "pump_cost_saved_mxn_month": 119368.2551274776,
+     "pump_cost_saved_mxn_day": 3773.556,
+     "pump_cost_saved_pct": 57.745617611088456,
+     "pump_cost_saved_mxn_month": 113206.68000000001,
      "aquifer_m3_saved_month": 167760.0,
      "quota_compliance_pct": 100.0
     },
@@ -1480,15 +1480,15 @@
      "quantum_lane_usd_per_run": 0.00375,
      "quantum_lane_measured": false,
      "quantum_lane_mxn_month": 2.1950662500000004,
-     "customer_saving_mxn_month": 127247.03512747759,
-     "customer_roi_x": 5.12266647051037,
+     "customer_saving_mxn_month": 127225.98,
+     "customer_roi_x": 5.12181884057971,
      "assumptions": "SaaS 120 MXN/ha/month, one plan per day, 19.5117 MXN/USD (live), SV1 0.075 USD/min (AWS Price List)"
     }
    }
   },
   {
    "n_qubits": 28,
-   "formulation": "v5-tierra-blanca",
+   "formulation": "v6-lagunera-hydraulics",
    "scenario": {
     "cap_pct": 60.0,
     "et0_mult": 1.0,
@@ -2004,7 +2004,7 @@
    ],
    "quota_m3": 12024.0,
    "optimum": {
-    "net_value_mxn": 99257.74292584587,
+    "net_value_mxn": 99258.19800000002,
     "proven": true,
     "schedule": [
      [
@@ -2063,13 +2063,13 @@
     ],
     "lambda": 18031.171921475318,
     "q_target": 11409.0,
-    "max_interference_m": 0.014096667110737223,
-    "max_interference_frac": 9.728741587909206e-05
+    "max_interference_m": 1.219162039567836e-21,
+    "max_interference_frac": 8.413983491890984e-24
    },
    "router": {
     "engine": "exact",
-    "reason": "MILP proved optimality in 0.48 s",
-    "seconds": 0.47887110710144043
+    "reason": "MILP proved optimality in 0.27 s",
+    "seconds": 0.27321815490722656
    },
    "solvers": {
     "baseline": {
@@ -2117,11 +2117,11 @@
        0
       ]
      ],
-     "qubo_energy": 1222138.7827416589,
-     "pump_cost_mxn": 9010.206604597886,
-     "interference_mxn": 1.668604597883884,
+     "qubo_energy": 1222137.1141370623,
+     "pump_cost_mxn": 9008.538000000002,
+     "interference_mxn": 1.4370009859012528e-19,
      "energy_kwh": 13280.400000000001,
-     "mxn_per_kwh": 0.6784589774854587,
+     "mxn_per_kwh": 0.6783333333333335,
      "water_m3": 20040.0,
      "effective_water_m3": 18036.000000000004,
      "quota_m3": 12024.0,
@@ -2130,9 +2130,9 @@
      "need_met_pct": 100.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 130088.44800000005,
-     "net_value_mxn": 121078.24139540216,
-     "approx_ratio": 1.2198367384382103,
-     "seconds": 2.8133392333984375e-05
+     "net_value_mxn": 121079.91000000005,
+     "approx_ratio": 1.2198479565385625,
+     "seconds": 2.384185791015625e-05
     },
     "greedy": {
      "schedule": [
@@ -2179,11 +2179,11 @@
        0
       ]
      ],
-     "qubo_energy": -67865.65032111388,
-     "pump_cost_mxn": 3853.182731592864,
-     "interference_mxn": 0.4467315928640579,
+     "qubo_energy": -67866.0970527064,
+     "pump_cost_mxn": 3852.736,
+     "interference_mxn": 3.8471616530973585e-20,
      "energy_kwh": 7809.6,
-     "mxn_per_kwh": 0.49339053621092804,
+     "mxn_per_kwh": 0.4933333333333333,
      "water_m3": 11028.0,
      "effective_water_m3": 9925.2,
      "quota_m3": 12024.0,
@@ -2192,9 +2192,9 @@
      "need_met_pct": 57.14285714285714,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 74336.25600000002,
-     "net_value_mxn": 70483.07326840716,
-     "approx_ratio": 0.7101015113860096,
-     "seconds": 5.125999450683594e-05
+     "net_value_mxn": 70483.52000000002,
+     "approx_ratio": 0.7101027564493968,
+     "seconds": 5.221366882324219e-05
     },
     "exact": {
      "schedule": [
@@ -2241,11 +2241,11 @@
        0
       ]
      ],
-     "qubo_energy": -98485.12524035526,
-     "pump_cost_mxn": 2954.6090739812416,
-     "interference_mxn": 0.4550739812410593,
+     "qubo_energy": -98485.58031433634,
+     "pump_cost_mxn": 2954.1540000000005,
+     "interference_mxn": 3.9190935979125083e-20,
      "energy_kwh": 7446.6,
-     "mxn_per_kwh": 0.39677289957581197,
+     "mxn_per_kwh": 0.39671178793006207,
      "water_m3": 11616.0,
      "effective_water_m3": 10454.4,
      "quota_m3": 12024.0,
@@ -2254,9 +2254,9 @@
      "need_met_pct": 57.14285714285714,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 102212.35200000001,
-     "net_value_mxn": 99257.74292601876,
-     "approx_ratio": 1.000000000001742,
-     "seconds": 0.5468978881835938,
+     "net_value_mxn": 99258.198,
+     "approx_ratio": 0.9999999999999999,
+     "seconds": 0.26583290100097656,
      "proven_optimal": true,
      "gap": 0.0
     },
@@ -2305,11 +2305,11 @@
        0
       ]
      ],
-     "qubo_energy": -99074.32040704228,
-     "pump_cost_mxn": 3019.729073981241,
-     "interference_mxn": 0.4550739812410593,
+     "qubo_energy": -99074.77548102336,
+     "pump_cost_mxn": 3019.274,
+     "interference_mxn": 3.9190935979125083e-20,
      "energy_kwh": 7552.200000000001,
-     "mxn_per_kwh": 0.39984760387453205,
+     "mxn_per_kwh": 0.39978734673340216,
      "water_m3": 11328.0,
      "effective_water_m3": 10195.199999999999,
      "quota_m3": 12024.0,
@@ -2318,16 +2318,16 @@
      "need_met_pct": 57.14285714285714,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 102212.35200000001,
-     "net_value_mxn": 99192.62292601877,
-     "approx_ratio": 0.9993439302778045,
-     "seconds": 0.963468074798584,
+     "net_value_mxn": 99193.07800000001,
+     "approx_ratio": 0.9993439332839791,
+     "seconds": 0.9539158344268799,
      "raw": {
-      "qubo_energy": -99074.32040704228,
-      "net_value_mxn": 99192.62292601877,
+      "qubo_energy": -99074.77548102336,
+      "net_value_mxn": 99193.07800000001,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
-      "approx_ratio": 0.9993439302778045
+      "approx_ratio": 0.9993439332839791
      }
     },
     "sb": {
@@ -2375,11 +2375,11 @@
        0
       ]
      ],
-     "qubo_energy": -84975.63024400594,
-     "pump_cost_mxn": 4244.530997160184,
-     "interference_mxn": 0.1129971601828531,
+     "qubo_energy": -84975.74324116623,
+     "pump_cost_mxn": 4244.418000000001,
+     "interference_mxn": 9.733678524587455e-21,
      "energy_kwh": 7755.6,
-     "mxn_per_kwh": 0.5472859607458074,
+     "mxn_per_kwh": 0.5472713909948941,
      "water_m3": 11862.0,
      "effective_water_m3": 10675.800000000001,
      "quota_m3": 12024.0,
@@ -2388,16 +2388,16 @@
      "need_met_pct": 57.14285714285714,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 92920.32000000002,
-     "net_value_mxn": 88675.78900283985,
-     "approx_ratio": 0.8933891340758005,
-     "seconds": 0.08356714248657227,
+     "net_value_mxn": 88675.90200000003,
+     "approx_ratio": 0.8933861765251875,
+     "seconds": 0.08501601219177246,
      "raw": {
-      "qubo_energy": -62548.15549267968,
-      "net_value_mxn": 65593.99908482673,
+      "qubo_energy": -62548.27440785244,
+      "net_value_mxn": 65594.118,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
-      "approx_ratio": 0.6608451608035368
+      "approx_ratio": 0.660843329031623
      }
     }
    },
@@ -2417,30 +2417,30 @@
      "quota_compliance_pct": 60.0
     },
     "greedy": {
-     "pump_cost_saved_mxn_day": 5157.023873005022,
-     "pump_cost_saved_pct": 57.23535651639115,
-     "pump_cost_saved_mxn_month": 154710.71619015068,
+     "pump_cost_saved_mxn_day": 5155.802000000002,
+     "pump_cost_saved_pct": 57.23239442404529,
+     "pump_cost_saved_mxn_month": 154674.06000000008,
      "aquifer_m3_saved_month": 270360.0,
      "quota_compliance_pct": 100.0
     },
     "exact": {
-     "pump_cost_saved_mxn_day": 6055.597530616645,
-     "pump_cost_saved_pct": 67.20819839499006,
-     "pump_cost_saved_mxn_month": 181667.92591849933,
+     "pump_cost_saved_mxn_day": 6054.384000000002,
+     "pump_cost_saved_pct": 67.2071761255822,
+     "pump_cost_saved_mxn_month": 181631.52000000005,
      "aquifer_m3_saved_month": 252720.0,
      "quota_compliance_pct": 100.0
     },
     "sa": {
-     "pump_cost_saved_mxn_day": 5990.477530616645,
-     "pump_cost_saved_pct": 66.48546247052447,
-     "pump_cost_saved_mxn_month": 179714.32591849935,
+     "pump_cost_saved_mxn_day": 5989.264000000003,
+     "pump_cost_saved_pct": 66.48430633250369,
+     "pump_cost_saved_mxn_month": 179677.9200000001,
      "aquifer_m3_saved_month": 261360.0,
      "quota_compliance_pct": 100.0
     },
     "sb": {
-     "pump_cost_saved_mxn_day": 4765.675607437703,
-     "pump_cost_saved_pct": 52.891968148719144,
-     "pump_cost_saved_mxn_month": 142970.26822313108,
+     "pump_cost_saved_mxn_day": 4764.120000000002,
+     "pump_cost_saved_pct": 52.88449690726731,
+     "pump_cost_saved_mxn_month": 142923.60000000006,
      "aquifer_m3_saved_month": 245340.0,
      "quota_compliance_pct": 100.0
     },
@@ -2452,15 +2452,15 @@
      "quantum_lane_usd_per_run": 0.04400375,
      "quantum_lane_measured": true,
      "quantum_lane_mxn_month": 25.757639066250004,
-     "customer_saving_mxn_month": 181667.92591849933,
-     "customer_roi_x": 5.04633127551387,
+     "customer_saving_mxn_month": 181631.52000000005,
+     "customer_roi_x": 5.045320000000001,
      "assumptions": "SaaS 120 MXN/ha/month, one plan per day, 19.5117 MXN/USD (live), SV1 0.075 USD/min (AWS Price List)"
     }
    }
   },
   {
    "n_qubits": 32,
-   "formulation": "v5-tierra-blanca",
+   "formulation": "v6-lagunera-hydraulics",
    "scenario": {
     "cap_pct": 60.0,
     "et0_mult": 1.0,
@@ -3047,7 +3047,7 @@
    ],
    "quota_m3": 13701.6,
    "optimum": {
-    "net_value_mxn": 112958.87033733467,
+    "net_value_mxn": 112959.44600000014,
     "proven": true,
     "schedule": [
      [
@@ -3113,13 +3113,13 @@
     ],
     "lambda": 18061.693436446563,
     "q_target": 13086.6,
-    "max_interference_m": 0.014096667110737223,
-    "max_interference_frac": 0.00011987486762052013
+    "max_interference_m": 1.219162039567836e-21,
+    "max_interference_frac": 1.0383614173477361e-23
    },
    "router": {
     "engine": "exact",
-    "reason": "MILP not proven within 2 s (gap 2.4 %); best of sb, sa, exact \u2192 exact",
-    "seconds": 2.524578809738159
+    "reason": "MILP proved optimality in 0.67 s",
+    "seconds": 0.6655218601226807
    },
    "solvers": {
     "baseline": {
@@ -3173,11 +3173,11 @@
        0
       ]
      ],
-     "qubo_energy": 1578125.9137535125,
-     "pump_cost_mxn": 10020.008762309946,
-     "interference_mxn": 2.110762309945639,
+     "qubo_energy": 1578123.802991204,
+     "pump_cost_mxn": 10017.898000000001,
+     "interference_mxn": 1.8181044921949239e-19,
      "energy_kwh": 14768.400000000001,
-     "mxn_per_kwh": 0.6784762575708909,
+     "mxn_per_kwh": 0.6783333333333333,
      "water_m3": 22836.0,
      "effective_water_m3": 20552.4,
      "quota_m3": 13701.6,
@@ -3186,9 +3186,9 @@
      "need_met_pct": 100.0,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 148672.51200000005,
-     "net_value_mxn": 138652.5032376901,
-     "approx_ratio": 1.2274600730657563,
-     "seconds": 2.9802322387695312e-05
+     "net_value_mxn": 138654.61400000006,
+     "approx_ratio": 1.2274725037160672,
+     "seconds": 4.935264587402344e-05
     },
     "greedy": {
      "schedule": [
@@ -3241,11 +3241,11 @@
        0
       ]
      ],
-     "qubo_energy": -82555.36865498777,
-     "pump_cost_mxn": 4753.2778375825865,
-     "interference_mxn": 0.7018375825865323,
+     "qubo_energy": -82556.07049256982,
+     "pump_cost_mxn": 4752.576,
+     "interference_mxn": 6.03983558921736e-20,
      "energy_kwh": 9633.6,
-     "mxn_per_kwh": 0.49340618642901785,
+     "mxn_per_kwh": 0.4933333333333333,
      "water_m3": 13644.0,
      "effective_water_m3": 12279.6,
      "quota_m3": 13701.6,
@@ -3254,9 +3254,9 @@
      "need_met_pct": 62.5,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 92920.32000000004,
-     "net_value_mxn": 88167.04216241745,
-     "approx_ratio": 0.7805234055468141,
-     "seconds": 5.3882598876953125e-05
+     "net_value_mxn": 88167.74400000004,
+     "approx_ratio": 0.7805256410340391,
+     "seconds": 6.29425048828125e-05
     },
     "exact": {
      "schedule": [
@@ -3309,11 +3309,11 @@
        0
       ]
      ],
-     "qubo_energy": -111636.31439515203,
-     "pump_cost_mxn": 3191.5296624481675,
-     "interference_mxn": 0.5756624481669925,
+     "qubo_energy": -111636.8900576001,
+     "pump_cost_mxn": 3190.9540000000006,
+     "interference_mxn": 4.9584667968952477e-20,
      "energy_kwh": 8128.2,
-     "mxn_per_kwh": 0.3926490074614512,
+     "mxn_per_kwh": 0.3925781845919147,
      "water_m3": 12816.0,
      "effective_water_m3": 11534.400000000001,
      "quota_m3": 13701.6,
@@ -3322,9 +3322,9 @@
      "need_met_pct": 56.25,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 116150.40000000002,
-     "net_value_mxn": 112958.87033755182,
-     "approx_ratio": 1.0000000000019225,
-     "seconds": 3.2646188735961914,
+     "net_value_mxn": 112959.446,
+     "approx_ratio": 0.9999999999999987,
+     "seconds": 0.6592919826507568,
      "proven_optimal": true,
      "gap": 0.0
     },
@@ -3379,11 +3379,11 @@
        0
       ]
      ],
-     "qubo_energy": -112223.87915446982,
-     "pump_cost_mxn": 3663.8250739812415,
-     "interference_mxn": 0.45507398124105924,
+     "qubo_energy": -112224.3342284509,
+     "pump_cost_mxn": 3663.3700000000003,
+     "interference_mxn": 3.9190935979125083e-20,
      "energy_kwh": 8394.6,
-     "mxn_per_kwh": 0.4364502268102401,
+     "mxn_per_kwh": 0.43639601648678916,
      "water_m3": 12966.0,
      "effective_water_m3": 11669.400000000001,
      "quota_m3": 13701.6,
@@ -3392,16 +3392,16 @@
      "need_met_pct": 56.25,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 116150.40000000002,
-     "net_value_mxn": 112486.57492601877,
-     "approx_ratio": 0.9958188727462886,
-     "seconds": 1.2073509693145752,
+     "net_value_mxn": 112487.03000000001,
+     "approx_ratio": 0.9958178265144809,
+     "seconds": 1.186384916305542,
      "raw": {
-      "qubo_energy": -112386.1889361972,
-      "net_value_mxn": 112466.30266113537,
+      "qubo_energy": -112386.64027506113,
+      "net_value_mxn": 112466.75400000002,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
-      "approx_ratio": 0.9956394068502251
+      "approx_ratio": 0.9956383284670135
      }
     },
     "sb": {
@@ -3455,11 +3455,11 @@
        0
       ]
      ],
-     "qubo_energy": -102935.88517831592,
-     "pump_cost_mxn": 3912.592960826682,
-     "interference_mxn": 0.2869608266820549,
+     "qubo_energy": -102936.17213914217,
+     "pump_cost_mxn": 3912.306,
+     "interference_mxn": 2.4702750554926393e-20,
      "energy_kwh": 8189.400000000001,
-     "mxn_per_kwh": 0.4777630792031995,
+     "mxn_per_kwh": 0.47772803868415264,
      "water_m3": 13110.0,
      "effective_water_m3": 11799.0,
      "quota_m3": 13701.6,
@@ -3468,16 +3468,16 @@
      "need_met_pct": 56.25,
      "over_irrigated_windows": 0,
      "crop_value_mxn": 106858.36800000003,
-     "net_value_mxn": 102945.77503917336,
-     "approx_ratio": 0.9113562727012168,
-     "seconds": 0.09011673927307129,
+     "net_value_mxn": 102946.06200000003,
+     "approx_ratio": 0.9113541686456209,
+     "seconds": 0.08814311027526855,
      "raw": {
-      "qubo_energy": -82975.55269673746,
-      "net_value_mxn": 83139.935058573,
+      "qubo_energy": -82975.87563816411,
+      "net_value_mxn": 83140.25800000003,
       "quota_overage_m3": 0.0,
       "quota_compliant": true,
       "over_irrigated_windows": 0,
-      "approx_ratio": 0.7360195335726012
+      "approx_ratio": 0.7360186415928415
      }
     }
    },
@@ -3497,30 +3497,30 @@
      "quota_compliance_pct": 60.0
     },
     "greedy": {
-     "pump_cost_saved_mxn_day": 5266.73092472736,
-     "pump_cost_saved_pct": 52.5621389128726,
-     "pump_cost_saved_mxn_month": 158001.92774182078,
+     "pump_cost_saved_mxn_day": 5265.322000000001,
+     "pump_cost_saved_pct": 52.55914963398509,
+     "pump_cost_saved_mxn_month": 157959.66000000003,
      "aquifer_m3_saved_month": 275760.0,
      "quota_compliance_pct": 100.0
     },
     "exact": {
-     "pump_cost_saved_mxn_day": 6828.479099861779,
-     "pump_cost_saved_pct": 68.14843441601529,
-     "pump_cost_saved_mxn_month": 204854.37299585337,
+     "pump_cost_saved_mxn_day": 6826.944,
+     "pump_cost_saved_pct": 68.14746965880467,
+     "pump_cost_saved_mxn_month": 204808.32,
      "aquifer_m3_saved_month": 300600.0,
      "quota_compliance_pct": 100.0
     },
     "sa": {
-     "pump_cost_saved_mxn_day": 6356.183688328705,
-     "pump_cost_saved_pct": 63.434911476698076,
-     "pump_cost_saved_mxn_month": 190685.51064986116,
+     "pump_cost_saved_mxn_day": 6354.528,
+     "pump_cost_saved_pct": 63.43174985411111,
+     "pump_cost_saved_mxn_month": 190635.84,
      "aquifer_m3_saved_month": 296100.0,
      "quota_compliance_pct": 100.0
     },
     "sb": {
-     "pump_cost_saved_mxn_day": 6107.415801483265,
-     "pump_cost_saved_pct": 60.952200206213206,
-     "pump_cost_saved_mxn_month": 183222.47404449794,
+     "pump_cost_saved_mxn_day": 6105.592000000001,
+     "pump_cost_saved_pct": 60.94683735051006,
+     "pump_cost_saved_mxn_month": 183167.76,
      "aquifer_m3_saved_month": 291780.0,
      "quota_compliance_pct": 100.0
     },
@@ -3532,8 +3532,8 @@
      "quantum_lane_usd_per_run": 1.02804875,
      "quantum_lane_measured": true,
      "quantum_lane_mxn_month": 601.76936386125,
-     "customer_saving_mxn_month": 204854.37299585337,
-     "customer_roi_x": 5.035751548570634,
+     "customer_saving_mxn_month": 204808.32,
+     "customer_roi_x": 5.034619469026548,
      "assumptions": "SaaS 120 MXN/ha/month, one plan per day, 19.5117 MXN/USD (live), SV1 0.075 USD/min (AWS Price List)"
     }
    }
@@ -3573,36 +3573,36 @@
   {
    "wells": 25,
    "variables": 100,
-   "bound_mxn": 400655.50689518533,
+   "bound_mxn": 400687.443684802,
    "engines": {
     "exact": {
-     "ratio": 0.999975295778506,
-     "seconds": 0.4423251152038574,
+     "ratio": 0.9999017516385339,
+     "seconds": 0.3347151279449463,
      "proven": true,
      "gap": 0.0
     },
     "exact_long": {
-     "ratio": 0.999975295778506,
-     "seconds": 0.4423251152038574,
+     "ratio": 0.9999017516385339,
+     "seconds": 0.3347151279449463,
      "proven": true,
      "gap": 0.0
     },
     "greedy": {
-     "ratio": 0.733423772129293,
-     "seconds": 0.0001289844512939453
+     "ratio": 0.7333717715176454,
+     "seconds": 0.00014400482177734375
     },
     "sb": {
-     "ratio": 0.9545398912329943,
-     "seconds": 0.20268964767456055
+     "ratio": 0.9620369055118982,
+     "seconds": 0.20226407051086426
     },
     "sa": {
-     "ratio": 0.9858253824851737,
-     "seconds": 1.637756109237671
+     "ratio": 0.9857502625180998,
+     "seconds": 1.6325998306274414
     }
    },
    "router": {
     "engine": "exact",
-    "reason": "MILP proved optimality in 0.4 s"
+    "reason": "MILP proved optimality in 0.3 s"
    },
    "router_budget_s": 2.0,
    "reference_budget_s": 10.0
@@ -3610,31 +3610,31 @@
   {
    "wells": 100,
    "variables": 400,
-   "bound_mxn": 1606050.6748390063,
+   "bound_mxn": 1606160.9359024393,
    "engines": {
     "exact": {
-     "ratio": 0.9989002741531962,
-     "seconds": 2.029963970184326,
+     "ratio": 0.9988321006565979,
+     "seconds": 2.0096631050109863,
      "proven": false,
-     "gap": 0.0011009365798003879
+     "gap": 0.0012103569894441138
     },
     "exact_long": {
-     "ratio": 0.9989002741531962,
-     "seconds": 10.033338069915771,
+     "ratio": 0.998926779836374,
+     "seconds": 10.015886068344116,
      "proven": false,
-     "gap": 0.0011009365798003879
+     "gap": 0.001074373202610395
     },
     "greedy": {
-     "ratio": 0.7269646017361254,
-     "seconds": 0.0005011558532714844
+     "ratio": 0.7269228398609986,
+     "seconds": 0.0004496574401855469
     },
     "sb": {
-     "ratio": 0.9292456840946351,
-     "seconds": 0.9044661521911621
+     "ratio": 0.9539314003668847,
+     "seconds": 0.8890819549560547
     },
     "sa": {
-     "ratio": 0.9405697212800862,
-     "seconds": 9.457759141921997
+     "ratio": 0.9405099102047623,
+     "seconds": 9.338350057601929
     }
    },
    "router": {
@@ -3647,27 +3647,27 @@
   {
    "wells": 250,
    "variables": 1000,
-   "bound_mxn": 4090050.734810123,
+   "bound_mxn": 4090136.1559117367,
    "engines": {
     "exact": {
-     "ratio": 0.9999937961503198,
-     "seconds": 0.8909649848937988,
+     "ratio": 0.9999118793365309,
+     "seconds": 0.8574919700622559,
      "proven": true,
      "gap": 0.0
     },
     "exact_long": {
-     "ratio": 0.9999937961503198,
-     "seconds": 0.8909649848937988,
+     "ratio": 0.9999118793365309,
+     "seconds": 0.8574919700622559,
      "proven": true,
      "gap": 0.0
     },
     "greedy": {
-     "ratio": 0.7228486010426359,
-     "seconds": 0.0010328292846679688
+     "ratio": 0.7228416581992632,
+     "seconds": 0.0009908676147460938
     },
     "sb": {
-     "ratio": 0.9311050608161502,
-     "seconds": 3.2893612384796143
+     "ratio": 0.9449282901777812,
+     "seconds": 3.274646043777466
     }
    },
    "router": {

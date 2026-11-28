@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | Model `v5-tierra-blanca` · commit on branch `acuifero-app` |
+| **Version** | Model `v6-lagunera-hydraulics` · commit on branch `acuifero-app` |
 | **Status** | Hackathon prototype, deployed at https://54-204-133-101.sslip.io |
 | **Stack** | Python 3.12 · FastAPI · NumPy/SciPy (HiGHS) · Amazon Braket SDK · single-file HTML/Tailwind/Chart.js/Leaflet front end · EC2 + Caddy |
 | **Code size** | ~2,450 lines: 8 backend modules, 1 front-end file, 1 deploy script |
@@ -148,7 +148,8 @@ CFE's own certificate. Verification is never turned off.
 | FAO Irrigation Water Management TM4 | application efficiency: drip 0.90, surface 0.60 | `farm.METHOD_EFFICIENCY` |
 | Playán et al. (2005), *Agric. Water Manage.* 76:139–159 | sprinkler wind-drift and evaporation loss: 15.4 % by day, 8.5 % at night | `farm.METHOD_EFFICIENCY` |
 | CONAGUA DR_0523 (Principal-Región Lagunera) | depth to water 140 m (Torreón–Matamoros zone, 1999) | derived pump power |
-| CONAGUA DR_0831 (Meoqui-Delicias); CONAGUA 2020 via UNAM thesis | transmissivity 0.0006 m²/s, storativity 0.001 | `qubo_solver.AQUIFER_T_M2S`, `AQUIFER_S` |
+| CONAGUA DR_0523 (Principal-Región Lagunera) | transmissivity 6.9 × 10⁻⁴ m²/s and storativity 0.0111 (geometric means of the published ranges; T units inferred, see section 9) | `qubo_solver.AQUIFER_HYDRAULICS["0523"]` |
+| CONAGUA DR_0831 (Meoqui-Delicias); CONAGUA 2020 via UNAM thesis | transmissivity 0.0006 m²/s, storativity 0.001 (Chihuahua wells) | `qubo_solver.AQUIFER_HYDRAULICS["0831"]` |
 | Chihuahua well survey (JMAS, via IMPLAN study) | wire-to-water pump efficiency 0.60 (survey range 50–69 %) | `qubo_solver.PUMP_EFFICIENCY`, derived pump power |
 | OpenStreetMap (Overpass) | field boundaries for the example 8-well farm only | `farm_fields_demo.json` |
 
@@ -250,9 +251,10 @@ The terms are built as follows:
 - **Diminishing returns:** ρ_i = mean(value_i) / (k_i − ½).
 - **Interference:**
   - Drawdown at well i from well j: s_ij = Q_j/(4πT) · E₁(r_ij²S/(4Tt)), with t = 6 h.
+  - T and S come from the aquifer under well i (`AQUIFER_HYDRAULICS`, keyed by CONAGUA code).
   - The extra energy fraction s_ij/H_i, times well i's pumping cost, gives κ.
-  - With the published T and S, wells 500 m apart get about 0.01 m of extra drawdown, so this term is
-    effectively zero.
+  - With the published values, wells 500 m apart get < 10⁻⁴ m (Lagunera, 0523) or about 0.01 m
+    (Meoqui-Delicias, 0831) of extra drawdown over 6 h, so this term is effectively zero.
 - **Quota penalty weight:** λ = 2·max|net| / V_min².
 
 **Business objective (evaluation):** the first three terms with the signs flipped. The quota is checked
@@ -343,7 +345,7 @@ over the active files.
 | Day/night radiation threshold | 50 W/m² | Modeling choice. |
 | Always-meet-need weight | B = 20 × the most expensive window | Modeling choice that makes delivering the need dominate. It doesn't affect which hours are chosen. |
 | District wells | 500 m grid, specs ±20 % around the real block | Synthetic, by design. |
-| Theis parameters in the district benchmark | T, S from Meoqui-Delicias (DR_0831) | **Known inconsistency:** the synthetic district sits at the Lagunera block. DR_0523 gives T = 0.079–6.04 × 10⁻³ m²/day, but its units are ambiguous in the extracted text, so it isn't used yet. With either aquifer's values the interference term is negligible over 6 h. |
+| Lagunera transmissivity units | T = 6.9 × 10⁻⁴ m²/s | **Inferred.** DR_0523 prints the range 0.079–6.04 × 10⁻³ as "m²/día". Its hydraulic conductivity (0.28–6.37 × 10⁻⁵ m/s) over ~100 m of saturated alluvium implies T of order 10⁻³ m²/s, so the value is read as m²/s (likely a unit typo in the report). Read as m²/day, interference would be even more negligible. |
 | Solver settings | SA sweeps and replicas, SB steps and dt, router budget 2 s, QAOA p = 2, CVaR α = 0.2 | Algorithm settings, tuned once. |
 | Month length, SaaS price | 30 days; 120 MXN/ha/month | Business display only (the SaaS price isn't shown in the current UI). |
 | Fallback snapshots | section 4.1 | Real values from 2026-11-28, used only when a source is down; always labeled. |
@@ -434,7 +436,7 @@ The saving tops out at about $449/day: 8 night hours × $0.37/kWh price differen
 - **8-well instance on the Engine tab** (28 Nov 2026, full quota): SB costs 7.3 % more and SA 9.1 % more
   than the optimum for the same water. Rule-based greedy happened to be optimal.
 - **Benchmark (60 % quota):**
-  - QAOA reaches 1.000 of the optimum at 12 qubits and 0.996 at 20.
+  - QAOA reaches 1.000 of the optimum at 12 qubits and 0.994–0.996 at 20 (it varies slightly between runs).
   - Rule-based greedy reaches 0.68–0.78 on the net-value ratio.
 - **Where the quantum-inspired solver can win:** in an earlier, tighter configuration (smaller wells, so
   more windows needed), the MILP couldn't finish in 2 s at 250 wells and the router shipped SB. Whether
@@ -452,7 +454,7 @@ The saving tops out at about $449/day: 8 night hours × $0.37/kWh price differen
    an official bulk download.
 2. **Real pump data:** replace the derived flow and power with the farm's pump test, which removes the 20 h
    and 10 m conventions.
-3. **Aquifer-specific hydraulics:** use DR_0523 values for Lagunera instances once their units are confirmed.
+3. **Aquifer hydraulics:** confirm DR_0523's transmissivity units with CONAGUA or a pumping-test study.
 4. **Farm input UI:** a form or file upload for farm profiles, and support for several blocks with sector
    valves.
 5. **Engine time resolution:** hourly windows for multi-well instances (24 variables per well).
