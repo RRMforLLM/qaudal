@@ -9,10 +9,21 @@ cd "$(dirname "$0")/.."
 
 TMP=$(mktemp -d)
 # CFE and CONAGUA block AWS data-centre addresses, so ship the last values fetched from here.
-# They are reported as "cached" for 24 h and "stale" (with the fetch time) after that.
-SEED=$(cd results/cache 2>/dev/null && ls cfe_[0-9]*.json aquifers.json 2>/dev/null | sed 's#^#results/cache/#' || true)
+# Each relayed file gets a "_relay" block, so the app labels it "relayed" with the time it was fetched here.
+mkdir -p "$TMP/stage/results/cache"
+python3 - "$TMP/stage/results/cache" <<'PY'
+import json, sys, glob, os, datetime
+out = sys.argv[1]
+for f in glob.glob("results/cache/cfe_[0-9]*.json") + glob.glob("results/cache/aquifers.json"):
+    d = json.load(open(f))
+    if isinstance(d, dict) and "_relay" not in d:
+        t = datetime.datetime.fromtimestamp(os.path.getmtime(f)).astimezone().isoformat(timespec="minutes")
+        d["_relay"] = {"fetched_at": t, "by": "owner's network (the server's requests are blocked)"}
+    json.dump(d, open(os.path.join(out, os.path.basename(f)), "w"))
+PY
 tar --exclude='__pycache__' -czf "$TMP/acuifero.tgz" backend frontend data requirements.txt \
-    results/benchmark.json $( [ -f results/sv1_cache.json ] && echo results/sv1_cache.json ) $SEED
+    results/benchmark.json $( [ -f results/sv1_cache.json ] && echo results/sv1_cache.json ) \
+    -C "$TMP/stage" results/cache
 scp -i "$KEY" -q "$TMP/acuifero.tgz" "ec2-user@$HOST:/tmp/acuifero.tgz"
 ssh -i "$KEY" "ec2-user@$HOST" 'set -e
   sudo tar xzf /tmp/acuifero.tgz -C /opt/acuifero && rm /tmp/acuifero.tgz

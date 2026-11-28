@@ -390,12 +390,13 @@ const TECH = {
     soilV: (fc, wp) => `capacidad de campo ${fc} · punto de marchitez ${wp} m³/m³`,
     flow: 'Gasto del pozo (derivado)', power: 'Potencia de la bomba (derivada)', source: 'Fuente',
     srcTitle: 'Fuentes de datos ahora',
-    srcLegend: 'en vivo = consultado ahora · reciente = consultado hace poco · histórico = registro del pasado · desactualizado = última consulta (la fuente bloquea solicitudes) · derivado = calculado con datos publicados',
+    srcLegend: 'en vivo = el servidor lo consultó ahora · reciente = el servidor lo consultó hace poco · histórico = registro del pasado · copiado de otra red = la fuente bloquea al servidor, se bajó desde otra conexión · desactualizado = última consulta disponible · derivado = calculado con datos publicados',
     srcRows: { weather: 'Clima en el bloque', prices: (zn, z) => `Precios de la luz, zona CENACE ${zn} (${z})`, cfe: (m, y, d, n) => `Tarifa 9-N de CFE ${m}/${y}: $${d} día · $${n} noche`,
       aquifer: (c, n) => `Acuífero ${c} ${n || ''}`, farm: 'Huerta (ubicación, bloque, árboles, práctica)', soil: 'Agua del suelo en el bloque',
       kc: 'Coeficiente de cultivo por temporada', hyd: 'Profundidad del agua, hidráulica del acuífero', well: 'Gasto del pozo y potencia de la bomba', fx: 'Dólar → peso' },
     srcNames: { forecast: 'Pronóstico de Open-Meteo', archive: 'Archivo ERA5', cfe: 'Páginas de tarifas de CFE', derived: 'derivado de datos publicados' },
-    status: { live: 'en vivo', cache: 'reciente', archive: 'histórico', stored: 'guardado', published: 'publicado', stale: 'desactualizado', derived: 'derivado', fallback: 'respaldo' },
+    status: { live: 'en vivo', cache: 'reciente', archive: 'histórico', stored: 'guardado', published: 'publicado', stale: 'desactualizado', derived: 'derivado', fallback: 'respaldo', relay: 'copiado de otra red' },
+    fetchedAt: t => ` · consultado ${t}`,
     notSourced: 'Sin fuente de datos: la cuota de agua es un escenario hasta poder leer la concesión de CONAGUA en el REPDA; el temporizador de comparación empieza al terminar las horas de luz barata, por convención; los pozos del motor son sintéticos, construidos con los datos del bloque real.',
     engTitle: 'Motor de optimización para varios pozos',
     engIntro: 'Un solo bloque con un solo pozo no necesita optimizador: las horas más baratas son comprobablemente lo mejor. Las granjas o distritos con varios pozos que comparten una sola cuota de agua sí lo necesitan. Abajo: 8 pozos sintéticos construidos con los datos de esta huerta y los datos de hoy, resueltos por cada motor; un enrutador entrega el mejor resultado comprobado.',
@@ -436,12 +437,13 @@ const TECH = {
     soilV: (fc, wp) => `field capacity ${fc} · wilting point ${wp} m³/m³`,
     flow: 'Well flow (derived)', power: 'Pump power (derived)', source: 'Source',
     srcTitle: 'Data sources right now',
-    srcLegend: 'live = fetched now · cached = fetched recently · archive = historical record · stale = last fetch (source blocking requests) · derived = computed from published numbers',
+    srcLegend: 'live = fetched by the server now · cached = fetched by the server recently · archive = historical record · relayed = the source blocks the server, fetched from another connection · stale = last available fetch · derived = computed from published numbers',
     srcRows: { weather: 'Weather at the block', prices: (zn, z) => `Electricity prices, CENACE zone ${zn} (${z})`, cfe: (m, y, d, n) => `CFE 9-N ${m}/${y}: $${d} day · $${n} night`,
       aquifer: (c, n) => `Aquifer ${c} ${n || ''}`, farm: 'Farm (location, block, trees, practice)', soil: 'Soil water at the block',
       kc: 'Seasonal crop coefficient', hyd: 'Depth to water, aquifer hydraulics', well: 'Well flow and pump power', fx: 'USD → MXN' },
     srcNames: { forecast: 'Open-Meteo forecast', archive: 'ERA5 archive', cfe: 'CFE tariff pages', derived: 'derived from published data' },
-    status: { live: 'live', cache: 'cached', archive: 'archive', stored: 'stored', published: 'published', stale: 'stale', derived: 'derived', fallback: 'fallback' },
+    status: { live: 'live', cache: 'cached', archive: 'archive', stored: 'stored', published: 'published', stale: 'stale', derived: 'derived', fallback: 'fallback', relay: 'relayed from another network' },
+    fetchedAt: t => ` · fetched ${t}`,
     notSourced: 'Not from a source: the water quota is a what-if until the CONAGUA concession can be read from REPDA; the comparison timer starts when the cheap-power hours end, by convention; engine wells are synthetic, built from the real block.',
     engTitle: 'Multi-well optimization engine',
     engIntro: "One block and one well don't need an optimizer: the cheapest hours are provably best. Farms or districts with several wells sharing one water quota do. Below: 8 synthetic wells built from this farm's specs and today's data, solved by every engine; a router ships the best proven result.",
@@ -535,20 +537,21 @@ function renderTech() {
 }
 function renderSources() {
   const Lv = S.live, p = S.plan, x = TT(); if (!Lv) return;
+  const at = o => o && o.fetched_at ? x.fetchedAt(new Date(o.fetched_at).toLocaleString(loc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : '';
   const ww = Lv.well_weather[p.farm.id] || {}, ctx = p.context, z = Lv.cenace[ctx.cenace_zone] || {}, aq = Lv.aquifers, r = x.srcRows, nm = x.srcNames;
   const rows = [
-    [r.weather, p.is_today ? nm.forecast : nm.archive, ww.source || 'fallback'],
-    [r.prices(ctx.cenace_zone, z.date || '—'), 'CENACE SW-PEND', z.source || 'fallback'],
-    [r.cfe(Lv.cfe.month, Lv.cfe.year, Lv.cfe['9N_day'], Lv.cfe['9N_night']), nm.cfe, Lv.cfe.source],
-    [r.aquifer(ctx.aquifer_code, ctx.aquifer_name), ctx.aquifer_note || 'CONAGUA SIGAGIS', ctx.aquifer_note ? 'published' : aq.source],
+    [r.weather, (p.is_today ? nm.forecast : nm.archive) + at(ww), ww.source || 'fallback'],
+    [r.prices(ctx.cenace_zone, z.date || '—'), 'CENACE SW-PEND' + at(z), z.source || 'fallback'],
+    [r.cfe(Lv.cfe.month, Lv.cfe.year, Lv.cfe['9N_day'], Lv.cfe['9N_night']), nm.cfe + at(Lv.cfe), Lv.cfe.source],
+    [r.aquifer(ctx.aquifer_code, ctx.aquifer_name), (ctx.aquifer_note || 'CONAGUA SIGAGIS') + at(aq), ctx.aquifer_note ? 'published' : aq.source],
     ...(ctx.source_short ? [[r.farm, ctx.source_short, 'published']] : []),
     [r.soil, 'ISRIC SoilGrids v2', 'stored'],
     [r.kc, 'FAO-56, tablas 11–12'.replace('tablas', S.lang === 'es' ? 'tablas' : 'Tables'), 'published'],
     [r.hyd, `CONAGUA DR_${ctx.aquifer_code}`, 'published'],
     [r.well, nm.derived, 'derived'],
-    [r.fx, 'Frankfurter / BCE'.replace('BCE', S.lang === 'es' ? 'BCE' : 'ECB'), Lv.fx.source],
+    [r.fx, 'Frankfurter / BCE'.replace('BCE', S.lang === 'es' ? 'BCE' : 'ECB') + at(Lv.fx), Lv.fx.source],
   ];
-  const col = st => ({ live: 'var(--green)', cache: 'var(--green)', archive: 'var(--green)', stored: 'var(--water)', published: 'var(--water)', stale: 'var(--amber)', derived: 'var(--amber)' }[st] || 'var(--red)');
+  const col = st => ({ live: 'var(--green)', cache: 'var(--green)', archive: 'var(--green)', stored: 'var(--water)', published: 'var(--water)', stale: 'var(--amber)', derived: 'var(--amber)', relay: 'var(--amber)' }[st] || 'var(--red)');
   $('#sources').innerHTML = rows.map(([w, src, st]) => `<div class="flex items-center justify-between gap-3 border-b py-1.5" style="border-color:var(--line)">
     <div><div>${w}</div><div class="text-xs muted">${src}</div></div><span class="chip" style="color:${col(st)};background:#f3f5f2">${x.status[st] || st}</span></div>`).join('');
 }
