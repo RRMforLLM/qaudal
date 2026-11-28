@@ -64,6 +64,22 @@ picks the contact); automatic sending would need the WhatsApp Business API.
   - **Public limits:** `ACUIFERO_CHAT_HOURLY_PER_IP` (20) and `ACUIFERO_CHAT_DAILY_CAP` (400).
   - **Deploy:** `deploy/redeploy.sh` copies `.env` to the server with mode 600.
 
+## Satellite crop monitoring
+
+For every plan the app looks at the field from space (`backend/satellite.py`):
+- It takes the newest clear **Sentinel-2** scene (≤ 20 days old, < 20 % cloud) from **Microsoft Planetary
+  Computer**, with no account or key, and measures the field's mean **NDVI**.
+- NDVI is converted to canopy cover (Gutman & Ignatov 1998), then to a crop coefficient through FAO's
+  density coefficient (Allen & Pereira 2009, FAO-56 crop heights).
+- When the crop is visible, the measured Kc replaces FAO-56's calendar value, and the app says
+  "el satélite vio tu huerta el …".
+- When the registered point shows no canopy, the app keeps FAO-56 and warns that the location looks wrong.
+
+Validated on a real pecan orchard near Delicias (OpenStreetMap): NDVI 0.77 in July → Kc 1.08, against FAO's
+1.10 mid-season. It also showed something about the demo farm: at the published coordinates of Huerta
+Tierra Blanca there is no orchard. NDVI there is about 0.13 even in July, and the 2 × 2 km around it is bare
+too. The paper's arc-minute position doesn't land on the orchard, and the app says so.
+
 ## Run it (≈ 60 s)
 
 Requires [uv](https://docs.astral.sh/uv/) (or any Python 3.10–3.13; the Braket SDK does not support 3.14 yet).

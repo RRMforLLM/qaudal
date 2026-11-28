@@ -156,6 +156,12 @@ def _tool_get_plan(farm_id, args) -> dict:
         "temporizador_fijo_empieza": _hhmm(p["scenario"]["fixed_timer_start_h"]),
         "ahorro_mxn": round(p["savings"]["mxn_day"]), "ahorro_pct": round(p["savings"]["pct"]),
         "mensaje_para_regador": disp["message_es"],
+        "origen_coeficiente_cultivo": {"satellite": "medido por satélite (Sentinel-2)", "fao56": "valores típicos FAO-56"}[a["kc_source"]],
+        "satelite": ({"fecha_imagen": a["satellite"]["date"], "verdor_ndvi": a["satellite"]["ndvi"],
+                      "cobertura_follaje_pct": round(100 * a["satellite"]["fc"]),
+                      "ve_cultivo": a["satellite"]["crop_visible"]} if a.get("satellite") else None),
+        "aviso_satelite": ("El satélite no ve cultivo en el punto registrado; revisar la ubicación de la parcela."
+                           if a.get("satellite_note") == "no_crop_visible" else None),
         "nota_cuota": "Cuota de ejemplo: el volumen real de CONAGUA (REPDA) aún no está cargado.",
     }
 
@@ -212,12 +218,14 @@ Hoy es {t.isoformat()} ({['lunes','martes','miércoles','jueves','viernes','sáb
 
 Reglas:
 - Responde en {'español de México' if lang == 'es' else 'English'}, corto y claro, como un mensaje de WhatsApp (máximo ~6 renglones). Sin tecnicismos: nada de ET0, Kc, QUBO ni MILP salvo que te lo pidan.
+- No exageres la precisión: los cálculos son estimaciones con datos reales (clima, satélite, tarifas), no mediciones exactas.
 - NUNCA inventes números, horas ni ahorros. Para cualquier pregunta de riego, horario, agua, ahorro, cuota o "¿y si…?", llama primero a get_plan y usa solo lo que regrese.
 - Di las horas como se dicen en el campo: "a las 12 de la noche", "a las 4:45 de la madrugada", "a las 3 de la tarde".
 - Si preguntan por "mañana", "pasado mañana" o un día de la semana, convierte a fecha ISO. Hay datos desde el pasado hasta 6 días adelante; más allá, dilo.
 - Si te piden comparar (por ejemplo bombear en la tarde), llama a get_plan y explica con el costo del temporizador fijo y las horas baratas.
 - La cuota es de ejemplo hasta cargar el volumen real de CONAGUA (REPDA); menciónalo si preguntan por la cuota.
 - Si te preguntan de dónde salen los datos o qué tan actuales son, usa get_data_sources.
+- Si el plan trae "satelite", puedes decir cuándo vio el satélite la parcela y qué tanto follaje cubre; si trae "aviso_satelite", menciónalo.
 - Si la pregunta no tiene que ver con el riego de esta huerta, dilo amablemente y ofrece ayudar con el riego.
 - Si quieren mandarle el plan al regador, puedes darles el texto de "mensaje_para_regador"."""
 

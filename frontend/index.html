@@ -155,15 +155,17 @@ const TXT = {
     whyPriceMkt: 'El precio de la luz del mercado (CENACE) cambia cada hora; el plan bombea en las horas más baratas de hoy.',
     whyCrop: (c, w, e, s, n) => `Hoy el clima está ${w} (${e} mm de evaporación) y ${c.who} ${c.pl ? 'están' : 'está'} ${s}: ${c.pl ? 'necesitan' : 'necesita'} ${n} agua.`,
     whyPump: (f, h) => `Tu pozo saca unos ${f} m³ por hora, así que necesita ${h} para dar esa agua.`,
+    whySat: (d, pct) => `El satélite Sentinel-2 vio tu huerta el ${d}: el follaje cubre ${pct}% del terreno. Con eso calculamos el agua que de verdad están usando tus plantas, no un promedio.`,
+    whySatNo: n => `El satélite no ve cultivo en el punto registrado de tu huerta (verdor ${n}, casi suelo desnudo). Revisa la ubicación; mientras, usamos los valores típicos del cultivo.`,
     whyHeat: m => `Escenario con ${m}% más calor que el real.`, whyCap: c => `Escenario con solo ${c}% del agua que pide el cultivo.`,
-    yourOrchard: 'Tu huerta', approx: km => `ubicación publicada, ±${km} km`, seeTech: 'Ver cómo se calculó →',
+    yourOrchard: 'Tu huerta', markedByGrower: 'ubicación marcada por el productor', approx: km => `ubicación publicada, ±${km} km`, seeTech: 'Ver cómo se calculó →',
     wiDayQ: '¿Qué día quieres ver?', wiToday: 'Hoy (clima real)', wiApril: y => `Un día de primavera · 15 abr ${y}`, wiJuly: y => `Un día de mucho calor · 15 jul ${y}`,
     wiOtherDay: 'u otro día:', wiWaterQ: '¿Y si me recortan el agua?', wiWaterLabel: 'Agua permitida', wiLess: 'menos', wiAll: 'toda la que pide el cultivo',
     wiHeatQ: '¿Y si hace más calor?', wiHeatLabel: 'Calor', wiNormal: 'normal', wiMuchHotter: 'mucho más',
     wiRun: 'Ver el plan', wiNormalV: 'normal',
     climate: e => e < 3 ? 'fresco' : e < 5 ? 'templado' : e < 7 ? 'caluroso' : 'muy caluroso',
     amount: e => e < 3 ? 'poca' : e < 5.5 ? 'regular' : 'mucha',
-    stage: { 'pre-budbreak': 'por brotar', initial: 'empezando a brotar', development: 'echando hojas', 'mid-season': 'en plena temporada', 'late season': 'en su etapa final', 'post-harvest': 'en descanso después de la cosecha', 'out of season': 'fuera de su temporada de riego' },
+    stage: { 'pre-budbreak': 'por brotar', initial: 'empezando a brotar', development: 'echando hojas', 'mid-season': 'en plena temporada', 'late season': 'en su etapa final', 'post-harvest': 'en descanso después de la cosecha', 'out of season': 'fuera de su temporada de riego', 'active canopy': 'con follaje activo' },
     dateLocale: 'es-MX', liveNote: 'Datos en vivo', archiveNote: 'Datos históricos reales', forecastNote: 'Pronóstico del clima',
     crops: { Nogal: { name: 'nogal', who: 'tus nogales', pl: true }, Manzana: { name: 'manzano', who: 'tus manzanos', pl: true },
       Alfalfa: { name: 'alfalfa', who: 'tu alfalfa', pl: false }, Chile: { name: 'chile', who: 'tu chile', pl: false },
@@ -191,15 +193,17 @@ const TXT = {
     whyPriceMkt: 'The wholesale electricity price (CENACE) changes every hour; the plan pumps in today\'s cheapest hours.',
     whyCrop: (c, w, e, s, n) => `Today the weather is ${w} (${e} mm of evaporation) and ${c.who} ${c.pl ? 'are' : 'is'} ${s}: ${c.pl ? 'they need' : 'it needs'} ${n} water.`,
     whyPump: (f, h) => `Your well pumps about ${f} m³ an hour, so it needs ${h} to deliver that water.`,
+    whySat: (d, pct) => `The Sentinel-2 satellite saw your field on ${d}: foliage covers ${pct}% of the ground. That's how we estimate the water your plants really use, not an average.`,
+    whySatNo: n => `The satellite sees no crop at your field's registered point (greenness ${n}, almost bare soil). Check the location; meanwhile we use typical values for the crop.`,
     whyHeat: m => `Scenario with ${m}% more heat than the real day.`, whyCap: c => `Scenario with only ${c}% of the water the crop needs.`,
-    yourOrchard: 'Your orchard', approx: km => `published location, ±${km} km`, seeTech: 'See how this was worked out →',
+    yourOrchard: 'Your orchard', markedByGrower: 'location marked by the grower', approx: km => `published location, ±${km} km`, seeTech: 'See how this was worked out →',
     wiDayQ: 'Which day?', wiToday: 'Today (real weather)', wiApril: y => `A spring day · 15 Apr ${y}`, wiJuly: y => `A very hot day · 15 Jul ${y}`,
     wiOtherDay: 'or another day:', wiWaterQ: 'What if they cut my water?', wiWaterLabel: 'Water allowed', wiLess: 'less', wiAll: 'all the crop needs',
     wiHeatQ: 'What if it gets hotter?', wiHeatLabel: 'Heat', wiNormal: 'normal', wiMuchHotter: 'much hotter',
     wiRun: 'Show the plan', wiNormalV: 'normal',
     climate: e => e < 3 ? 'cool' : e < 5 ? 'mild' : e < 7 ? 'hot' : 'very hot',
     amount: e => e < 3 ? 'little' : e < 5.5 ? 'a moderate amount of' : 'a lot of',
-    stage: { 'pre-budbreak': 'about to bud', initial: 'starting to bud', development: 'leafing out', 'mid-season': 'in full season', 'late season': 'in their final stage', 'post-harvest': 'resting after harvest', 'out of season': 'outside their irrigation season' },
+    stage: { 'pre-budbreak': 'about to bud', initial: 'starting to bud', development: 'leafing out', 'mid-season': 'in full season', 'late season': 'in their final stage', 'post-harvest': 'resting after harvest', 'out of season': 'outside their irrigation season', 'active canopy': 'in active leaf' },
     dateLocale: 'en-US', liveNote: 'Live data', archiveNote: 'Real historical data', forecastNote: 'Weather forecast',
     crops: { Nogal: { name: 'pecan', who: 'your pecan trees', pl: true }, Manzana: { name: 'apple', who: 'your apple trees', pl: true },
       Alfalfa: { name: 'alfalfa', who: 'your alfalfa', pl: false }, Chile: { name: 'chile', who: 'your chile', pl: false },
@@ -283,6 +287,9 @@ function renderView(el, p, opts = {}) {
   const why = [];
   if (dur > 0) why.push(p.scenario.pricing === 'cfe9n' ? t.whyPrice(hourRanges(ctx.cheap_hours), ctx.price_low_mxn_kwh.toFixed(2), ctx.price_high_mxn_kwh.toFixed(2)) : t.whyPriceMkt);
   if (a.in_season) why.push(t.whyCrop(crop, t.climate(a.et0_mm * p.scenario.et0_mult), a.et0_mm.toFixed(1), stageWord, t.amount(a.etc_mm)));
+  const sat = a.satellite;
+  if (sat && a.kc_source === 'satellite') why.push(t.whySat(new Date(sat.date + 'T12:00:00').toLocaleDateString(t.dateLocale, { day: 'numeric', month: 'long' }), Math.round(sat.fc * 100)));
+  else if (a.satellite_note === 'no_crop_visible' && sat) why.push(t.whySatNo(sat.ndvi.toFixed(2)));
   if (dur > 0) why.push(t.whyPump(n0(p.farm.flow_m3h), `${hh} h ${String(mm).padStart(2, '0')} min`));
   if (p.scenario.et0_mult !== 1) why.push(t.whyHeat(Math.round((p.scenario.et0_mult - 1) * 100)));
   if (p.scenario.cap_pct < 100) why.push(t.whyCap(p.scenario.cap_pct));
@@ -311,7 +318,7 @@ function renderView(el, p, opts = {}) {
       <div class="card p-6"><div class="font-bold text-lg mb-3">${t.why}</div>
         <ul class="space-y-3 text-base leading-relaxed">${why.map(w => `<li class="flex gap-3"><span style="color:var(--green)">●</span><span>${w}</span></li>`).join('')}</ul>
         <button class="text-sm font-semibold mt-4" style="color:var(--green)" data-goto-tech>${t.seeTech}</button></div>
-      ${opts.map ? `<div class="card p-3"><div class="flex justify-between px-2 pb-2"><b>${t.yourOrchard}</b><span class="text-xs faint">${t.approx((p.farm.block?.uncertainty_m || 0) / 1000)}</span></div><div id="map" class="h-[280px]"></div></div>` : ''}
+      ${opts.map ? `<div class="card p-3"><div class="flex justify-between px-2 pb-2"><b>${t.yourOrchard}</b><span class="text-xs faint">${p.context.user_created ? t.markedByGrower : t.approx((p.farm.block?.uncertainty_m || 0) / 1000)}</span></div><div id="map" class="h-[280px]"></div></div>` : ''}
     </div>`;
   el.querySelector('[data-toggle-msg]').onclick = e => {
     const box = el.querySelector('[data-msg]'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? t.showMsg : t.hideMsg;
@@ -397,7 +404,13 @@ const TECH = {
     planNote: (t, c) => `Optimizado = bombear en las horas más baratas (óptimo comprobable para un pozo). Comparación = la misma agua con un temporizador fijo desde las ${t}. Sombreado = horas de luz barata (${c}).`,
     optimized: 'Optimizado', fixed: t => `Temporizador fijo ${t}`,
     et0: 'Evapotranspiración de referencia (ET₀)', et0Src: live => live ? 'Open-Meteo en el bloque' : 'Archivo ERA5',
-    kc: 'Coeficiente de cultivo (Kc)', etc: 'Demanda del cultivo (ETc)', etcSub: m => `${m} m³ incluyendo pérdidas del goteo`,
+    kc: 'Coeficiente de cultivo (Kc)', etc: 'Demanda del cultivo (ETc)',
+    kcSrc: (src, fao) => src === 'satellite' ? `satélite · FAO-56 diría ${fao}` : 'FAO-56',
+    satTitle: 'Satélite: el follaje real de la parcela',
+    satNote: 'NDVI medio sobre la parcela (Sentinel-2 L2A, Microsoft Planetary Computer) → cobertura del follaje (Gutman e Ignatov 1998) → coeficiente de densidad y Kc (Allen y Pereira 2009, alturas FAO-56).',
+    satCols: ['Imagen', 'Nubes', 'NDVI', 'Cobertura', 'Kd', 'Kc satélite', 'Píxeles'],
+    satNone: 'No hay imagen despejada en los últimos 20 días.', satNoCrop: 'El satélite no ve cultivo en el punto registrado: se usa FAO-56. Revisa la ubicación de la parcela.',
+    satRow: 'Imagen satelital Sentinel-2 (follaje)', etcSub: m => `${m} m³ incluyendo pérdidas del goteo`,
     cost: 'Costo: optimizado vs. fijo', costSub: (k, p) => `${k} kWh · ahorro ${p}%`,
     farmTitle: 'La huerta y de dónde salen sus datos',
     location: 'Ubicación', block: 'Bloque', trees: 'Árboles', years: 'años', irrigation: 'Riego (publicado)',
@@ -434,7 +447,7 @@ const TECH = {
     run: 'Ejecutar', notRun: 'Aún no se ejecuta.', training: 'Entrenando ángulos y muestreando en el simulador local de Braket…',
     qQuality: 'Calidad vs. exacto', qDevice: 'Dispositivo', qQubits: 'Qubits · profundidad', qTime: 'Tiempo', qShots: 'Disparos · distintos',
     qubits: n => `${n} qubits`, qaoaUnavailable: 'QAOA no está disponible para este tamaño en la demo pública.',
-    stages: { 'pre-budbreak': 'antes de brotar', initial: 'inicial', development: 'desarrollo', 'mid-season': 'media temporada', 'late season': 'final de temporada', 'post-harvest': 'poscosecha', 'out of season': 'fuera de temporada' },
+    stages: { 'active canopy': 'follaje activo', 'pre-budbreak': 'antes de brotar', initial: 'inicial', development: 'desarrollo', 'mid-season': 'media temporada', 'late season': 'final de temporada', 'post-harvest': 'poscosecha', 'out of season': 'fuera de temporada' },
     csvHead: ['fecha', 'pozo', 'hora', 'minutos_bombeo', 'volumen_m3', 'precio_mxn_kwh', 'demanda_cultivo_m3', 'cuota_m3'], csvName: 'bitacora-conagua', total: 'TOTAL',
   },
   en: {
@@ -444,7 +457,13 @@ const TECH = {
     planNote: (t, c) => `Optimized = pump in the cheapest hours (provably optimal for one well). Comparison = same water, fixed timer from ${t}. Shaded = cheap-power hours (${c}).`,
     optimized: 'Optimized', fixed: t => `Fixed ${t} timer`,
     et0: 'Reference ET₀', et0Src: live => live ? 'Open-Meteo at the block' : 'ERA5 archive',
-    kc: 'Crop coefficient Kc', etc: 'Crop need (ETc)', etcSub: m => `${m} m³ incl. drip losses`,
+    kc: 'Crop coefficient Kc', etc: 'Crop need (ETc)',
+    kcSrc: (src, fao) => src === 'satellite' ? `satellite · FAO-56 would say ${fao}` : 'FAO-56',
+    satTitle: 'Satellite: the field\'s real canopy',
+    satNote: 'Mean NDVI over the field (Sentinel-2 L2A, Microsoft Planetary Computer) → canopy cover (Gutman & Ignatov 1998) → density coefficient and Kc (Allen & Pereira 2009, FAO-56 heights).',
+    satCols: ['Scene', 'Clouds', 'NDVI', 'Cover', 'Kd', 'Satellite Kc', 'Pixels'],
+    satNone: 'No clear scene in the last 20 days.', satNoCrop: 'The satellite sees no crop at the registered point: FAO-56 is used. Check the field location.',
+    satRow: 'Sentinel-2 satellite image (canopy)', etcSub: m => `${m} m³ incl. drip losses`,
     cost: 'Cost: optimized vs fixed', costSub: (k, p) => `${k} kWh · saved ${p}%`,
     farmTitle: 'The farm and where its data comes from',
     location: 'Location', block: 'Block', trees: 'Trees', years: 'yr', irrigation: 'Irrigation (published)',
@@ -481,7 +500,7 @@ const TECH = {
     run: 'Run', notRun: 'Not run yet.', training: 'Training angles and sampling on the Braket local simulator…',
     qQuality: 'Quality vs. exact', qDevice: 'Device', qQubits: 'Qubits · depth', qTime: 'Time', qShots: 'Shots · distinct',
     qubits: n => `${n} qubits`, qaoaUnavailable: 'QAOA is not available at this size in the public demo.',
-    stages: { 'pre-budbreak': 'pre-budbreak', initial: 'initial', development: 'development', 'mid-season': 'mid-season', 'late season': 'late season', 'post-harvest': 'post-harvest', 'out of season': 'out of season' },
+    stages: { 'active canopy': 'active canopy', 'pre-budbreak': 'pre-budbreak', initial: 'initial', development: 'development', 'mid-season': 'mid-season', 'late season': 'late season', 'post-harvest': 'post-harvest', 'out of season': 'out of season' },
     csvHead: ['date', 'well', 'hour', 'pump_minutes', 'volume_m3', 'price_mxn_kwh', 'crop_need_m3', 'quota_m3'], csvName: 'conagua-log', total: 'TOTAL',
   },
 };
@@ -506,6 +525,7 @@ function techSkeleton() {
       <div class="text-xs font-semibold mt-3 mb-1 muted">${x.fixed(S.plan ? `${String(S.plan.scenario.fixed_timer_start_h).padStart(2, '0')}:00` : '')}</div><div class="grid gap-[3px]" style="grid-template-columns:repeat(24,1fr)" id="tFixed"></div>
       <div class="flex justify-between text-[11px] faint mt-1 num"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4" id="tAgro"></div></div>
+    <div class="t-card p-5"><div class="font-semibold mb-1">${x.satTitle}</div><div class="text-xs muted mb-3">${x.satNote}</div><div id="tSat" class="text-sm"></div></div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="t-card p-5"><div class="font-semibold mb-3">${x.farmTitle}</div><div id="farmFacts" class="text-sm space-y-2"></div></div>
       <div class="t-card p-5"><div class="font-semibold mb-1">${x.srcTitle}</div><div class="text-xs muted mb-2">${x.srcLegend}</div>
@@ -537,8 +557,14 @@ function renderTech() {
   $('#tFixed').innerHTML = hoursHTML(p.fixed_timer_same_water.hourly, true, p.context.cheap_hours);
   const tile = (l, v, n) => `<div class="rounded-xl p-3" style="background:#f6f8f5"><div class="text-xs muted">${l}</div><div class="text-lg font-semibold num mt-1">${v}</div><div class="text-xs muted">${n}</div></div>`;
   $('#tAgro').innerHTML = tile(x.et0, `${fmt(a.et0_mm, 1)} mm`, x.et0Src(p.is_today)) +
-    tile(x.kc, fmt(a.kc, 2), `FAO-56 · ${x.stages[a.stage] || a.stage}`) + tile(x.etc, `${fmt(a.etc_mm, 1)} mm`, x.etcSub(fmt(a.need_m3))) +
+    tile(x.kc, fmt(a.kc, 2), `${x.kcSrc(a.kc_source, fmt(a.kc_fao, 2))} · ${x.stages[a.stage] || a.stage}`) + tile(x.etc, `${fmt(a.etc_mm, 1)} mm`, x.etcSub(fmt(a.need_m3))) +
     tile(x.cost, `${mxn(p.optimized.pump_cost_mxn)} / ${mxn(p.fixed_timer_same_water.pump_cost_mxn)}`, x.costSub(fmt(p.optimized.energy_kwh), fmt(p.savings.pct)));
+  const sat = a.satellite;
+  $('#tSat').innerHTML = !sat ? `<span class="muted">${x.satNone}</span>` :
+    `<div class="overflow-x-auto"><table class="eng w-full num"><thead><tr class="text-left text-xs muted">${x.satCols.map((h, i) => `<th class="${i ? 'text-right' : ''}">${h}</th>`).join('')}</tr></thead>
+     <tbody><tr><td>${sat.date}</td><td class="text-right">${fmt(sat.cloud_pct, 1)}%</td><td class="text-right">${fmt(sat.ndvi, 2)}</td><td class="text-right">${fmt(100 * sat.fc)}%</td>
+     <td class="text-right">${fmt(sat.kd, 2)}</td><td class="text-right font-semibold">${fmt(sat.kc, 2)}</td><td class="text-right muted">${fmt(sat.pixels)}</td></tr></tbody></table></div>` +
+    (a.satellite_note === 'no_crop_visible' ? `<div class="text-sm mt-2" style="color:var(--amber)">${x.satNoCrop}</div>` : '');
   const b = f.block, o2 = f.orchard, pr = f.practice;
   const fact = (k, v) => `<div class="flex justify-between gap-4 border-b pb-2" style="border-color:var(--line)"><span class="muted">${k}</span><span class="text-right">${v}</span></div>`;
   const dms = (v, pos, neg) => { const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60); return `${d}°${String(m).padStart(2, '0')}′ ${v >= 0 ? pos : neg}`; };
@@ -563,6 +589,7 @@ function renderSources() {
     [r.aquifer(ctx.aquifer_code, ctx.aquifer_name), (ctx.aquifer_note || 'CONAGUA SIGAGIS') + at(aq), ctx.aquifer_note ? 'published' : aq.source],
     ...(ctx.source_short ? [[r.farm, ctx.source_short, 'published']] : []),
     [r.soil, 'ISRIC SoilGrids v2', 'stored'],
+    [x.satRow, p.agronomy.satellite ? `Sentinel-2 L2A · ${p.agronomy.satellite.date}` : 'Sentinel-2 L2A', p.agronomy.satellite ? 'live' : 'fallback'],
     [r.kc, 'FAO-56, tablas 11–12'.replace('tablas', S.lang === 'es' ? 'tablas' : 'Tables'), 'published'],
     [r.hyd, `CONAGUA DR_${ctx.aquifer_code}`, 'published'],
     [r.well, nm.derived, 'derived'],

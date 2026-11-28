@@ -57,7 +57,25 @@ def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricin
     day = date.fromisoformat(live["date"])
     wx = live.get("well_weather", {}).get(w["id"]) or live["sites"][w["site"]]["weather"]
     season = (w.get("practice") or {}).get("season")
-    kc, stage = kc_on(w["crop"], day, live.get("frost", {}).get(w["site"]), season)
+    kc_fao, stage = kc_on(w["crop"], day, live.get("frost", {}).get(w["site"]), season)
+    kc, kc_source, sat, sat_note = kc_fao, "fao56", None, None
+    try:   # satellite canopy (Sentinel-2): measured crop coefficient for this field
+        from .farm import FAO56
+        from .satellite import satellite_kc
+        sat = satellite_kc(w, day, FAO56[w["crop"]]["kc"][1])
+    except Exception:
+        sat = None
+    in_farm_season = True
+    if season:
+        s0, s1 = date(day.year, *season["start"]), date(day.year, *season["end"])
+        in_farm_season = s0 <= day <= s1
+    if sat and in_farm_season:
+        if sat["crop_visible"]:
+            kc, kc_source = sat["kc"], "satellite"
+            if kc_fao == 0:
+                stage = "active canopy"          # FAO's calendar says dormant, but the field is green
+        elif kc_fao > 0:
+            sat_note = "no_crop_visible"         # registered point shows no canopy: keep FAO-56, warn the user
     eff = METHOD_EFFICIENCY[w["irrigation_method"]]["night"]  # drip: same day and night
     et0 = sum(wx["et0"])
     etc_mm = et0 * et0_mult * kc
@@ -98,7 +116,8 @@ def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricin
         "farm": {k: w.get(k) for k in ("id", "well", "name", "crop", "area_ha", "lat", "lon", "geometry", "fc", "wp",
                                        "irrigation_method", "flow_m3h", "pump_kw", "flow_provenance",
                                        "pump_provenance", "flow_provenance_es", "pump_provenance_es", "block", "orchard", "practice", "site", "aquifer")},
-        "agronomy": {"et0_mm": et0, "kc": kc, "stage": stage, "etc_mm": etc_mm, "efficiency": eff,
+        "agronomy": {"et0_mm": et0, "kc": kc, "kc_fao": kc_fao, "kc_source": kc_source, "satellite": sat,
+                     "satellite_note": sat_note, "stage": stage, "etc_mm": etc_mm, "efficiency": eff,
                      "need_m3": need_m3, "published_practice_mm_day": published,
                      "published_practice_m3": published * w["area_ha"] * 10 if published else None,
                      "in_season": kc > 0},

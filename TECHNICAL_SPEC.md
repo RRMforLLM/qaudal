@@ -332,6 +332,23 @@ Dates must be today or in the past. Validation is done by Pydantic: `cap_pct` 20
 - **Limits:** 20 messages per hour per client address, 400 per day per deployment, 600 characters per
   message, the last 12 turns.
 
+## 7c. Satellite crop coefficient (`backend/satellite.py`)
+
+| Step | Method | Source |
+|---|---|---|
+| Scene | newest Sentinel-2 L2A scene ≤ 20 days before the plan date, scene cloud < 20 % | Microsoft Planetary Computer STAC (`/api/stac/v1/search`) |
+| NDVI | mean of (B08 − B04)/(B08 + B04) over the field polygon; the +1000 offset removed for processing baseline ≥ 04.00 | Planetary Computer statistics (`/api/data/v1/item/statistics`) |
+| Canopy cover | fc = (NDVI − 0.15)/(0.85 − 0.15), clipped to 0–1 | Gutman & Ignatov (1998) |
+| Kc | Kd = min(1, 2·fc, fc^(1/(1+h))); Kc = 0.15 + Kd·(Kc_mid − 0.15) | Allen & Pereira (2009); h and Kc_mid from FAO-56 Table 12 |
+
+- **When it is used:** inside the farm's season (if it publishes one), when fc ≥ 0.10. If FAO's calendar
+  says dormant but the canopy is green, the stage is "active canopy" and the satellite Kc is used.
+- **When it isn't:** if fc < 0.10 while FAO expects a crop, the plan keeps FAO-56 and reports
+  `satellite_note = "no_crop_visible"`.
+- **Caching:** per field and date (permanent for past dates, 6 h for today).
+- **Limits:** scene-level cloud filter only (no per-pixel mask); NDVI also counts cover crops and weeds under
+  trees; the NDVI endpoints 0.15/0.85 are typical values, not calibrated per site.
+
 ## 8. Testing with other data
 
 ### 8.1 Without code changes
