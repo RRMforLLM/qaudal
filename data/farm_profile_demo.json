@@ -1,0 +1,102 @@
+{
+ "farm_name": "Agrícola Demo",
+ "note": "Grower-supplied onboarding data (example values). pump_kw and flow_m3h come from the well's pump test; irrigation_method is the system installed (drip, sprinkler, microsprinkler, surface); value_mxn_m3 is the grower's estimate of crop value per m³ of irrigation water. Hectares, location and soil are taken from the real field (see data/farm_fields.json).",
+ "wells": [
+  {
+   "id": "P1",
+   "well": "Pozo 1",
+   "name": "Nogal Norte",
+   "crop": "Nogal",
+   "site": "delicias",
+   "well_field": "delicias",
+   "flow_m3h": 200,
+   "pump_kw": 110,
+   "value_mxn_m3": 1.6,
+   "irrigation_method": "drip"
+  },
+  {
+   "id": "P2",
+   "well": "Pozo 2",
+   "name": "Alfalfa Meoqui",
+   "crop": "Alfalfa",
+   "site": "meoqui",
+   "well_field": "meoqui",
+   "flow_m3h": 180,
+   "pump_kw": 95,
+   "value_mxn_m3": 0.55,
+   "irrigation_method": "sprinkler"
+  },
+  {
+   "id": "P3",
+   "well": "Pozo 3",
+   "name": "Manzana Sierra",
+   "crop": "Manzana",
+   "site": "cuauhtemoc",
+   "well_field": "cuauhtemoc",
+   "flow_m3h": 160,
+   "pump_kw": 120,
+   "value_mxn_m3": 1.4,
+   "irrigation_method": "microsprinkler"
+  },
+  {
+   "id": "P4",
+   "well": "Pozo 4",
+   "name": "Chile El Molino",
+   "crop": "Chile",
+   "site": "delicias",
+   "well_field": "delicias",
+   "flow_m3h": 140,
+   "pump_kw": 80,
+   "value_mxn_m3": 1.2,
+   "irrigation_method": "drip"
+  },
+  {
+   "id": "P5",
+   "well": "Pozo 5",
+   "name": "Algodón Sur",
+   "crop": "Algodón",
+   "site": "meoqui",
+   "well_field": "meoqui",
+   "flow_m3h": 170,
+   "pump_kw": 90,
+   "value_mxn_m3": 0.7,
+   "irrigation_method": "surface"
+  },
+  {
+   "id": "P6",
+   "well": "Pozo 6",
+   "name": "Nogal Las Varas",
+   "crop": "Nogal",
+   "site": "meoqui",
+   "well_field": "meoqui",
+   "flow_m3h": 220,
+   "pump_kw": 125,
+   "value_mxn_m3": 1.5,
+   "irrigation_method": "drip"
+  },
+  {
+   "id": "P7",
+   "well": "Pozo 7",
+   "name": "Manzana Anáhuac",
+   "crop": "Manzana",
+   "site": "cuauhtemoc",
+   "well_field": "cuauhtemoc",
+   "flow_m3h": 150,
+   "pump_kw": 115,
+   "value_mxn_m3": 1.3,
+   "irrigation_method": "microsprinkler"
+  },
+  {
+   "id": "P8",
+   "well": "Pozo 8",
+   "name": "Cebolla La Cruz",
+   "crop": "Cebolla",
+   "site": "delicias",
+   "well_field": "delicias",
+   "flow_m3h": 120,
+   "pump_kw": 70,
+   "value_mxn_m3": 1.0,
+   "irrigation_method": "drip"
+  }
+ ]
+}

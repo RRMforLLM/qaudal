@@ -1,18 +1,25 @@
-# Chihuahua Irrigation & Aquifer Quota Optimizer — solver-agnostic QUBO engine
+# Acuífero — pump planning for pecan orchards on overexploited aquifers
 
-Schedules well pumps across farm parcels in the Delicias / Meoqui / Cuauhtémoc corridors so that
-crop water value minus pumping cost is maximized **without exceeding a CONAGUA extraction cap**.
+Plans when a farm's wells should pump so the crop gets the water it needs, inside the CONAGUA
+quota, at the lowest electricity cost (CFE Tarifa 9-N is half price from 00:00 to 08:00).
 
-The problem is written once, as a QUBO, and solved by several kinds of engine. An automatic router
-picks which one ships:
+**The demo farm is real:** Huerta Tierra Blanca, ejido Mieleras, Matamoros, Coahuila. It is a 44.8 ha
+pecan block (Wichita and Western Schley, 50 years old) on subsurface drip, irrigated daily from March to
+November at about 5 mm/day, as published in Zermeño González et al. (2014), *Terra Latinoamericana*
+32(1). Its position is published to the arc-minute (about ±1 km). The well's flow and power aren't
+published, so they are derived from public data: peak-month crop need from the block's ERA5 climate and
+FAO-56, depth to water from CONAGUA DR_0523, and a 60 % pump efficiency. Each derivation is written out in
+`data/farm_profile.json`.
 
-| Engine | Kind | Role |
-|---|---|---|
-| Exact MILP (HiGHS) | classical, exact | Proves the optimum when it finishes; the router tries it first with a 2 s budget |
-| Simulated bifurcation | quantum-inspired (the algorithm behind Toshiba SQBM+) | Takes over when the MILP can't finish in the time budget |
-| Simulated annealing | classical heuristic | Second heuristic for comparison |
-| QAOA p=2 on Amazon Braket | quantum, as a "quantum lane" | Run alongside as a benchmark; the router never waits on it |
-| Greedy, daytime baseline | rule-based | What farm software and current practice do |
+**How the plan works:**
+- The plan always delivers the crop's water need (FAO-56 ETc for the day) unless the quota caps it.
+  Savings come only from *when* the pump runs, compared with a fixed 08:00 timer delivering the same water.
+- For one block and one well, the cheapest-hours plan is provably optimal, so no heuristic is needed.
+- The QUBO engines (exact MILP, simulated bifurcation, simulated annealing, QAOA on Braket) are
+  benchmarked on multi-well instances built from the real block's specs. That is the case they're for:
+  several wells sharing one quota, as in a farm or an irrigation district.
+
+The previous 8-well example farm on Chihuahua fields is kept in `data/farm_profile_demo.json`.
 
 ## Interface
 
@@ -94,8 +101,8 @@ Any plan date works: **today uses live feeds; past days replay archived real dat
 |---|---|---|---|
 | Open-Meteo forecast / ERA5 archive | hourly ET₀, soil moisture, temperature, solar radiation at each field | live | archive |
 | Open-Meteo ERA5 archive (daily Tmin) | last/first −4 °C frost dates (alfalfa season, FAO-56) | live | archive |
-| CONAGUA SIGAGIS `Acuiferos_DMA_17092020` | aquifer recharge, committed volume, availability | live | live |
-| CENACE SW-PEND | hourly day-ahead price, zones CHIHUAHUA / CUAUHTEMOC | live | archive |
+| CONAGUA SIGAGIS `Acuiferos_DMA_17092020` | aquifer balances (0523 from DR_0523, 2002, until SIGAGIS is reachable) | live | live |
+| CENACE SW-PEND | hourly day-ahead price, zones LAGUNA (the farm) and CHIHUAHUA / CUAUHTEMOC | live | archive |
 | CFE tariff pages (9-N, 9-CU) | MXN/kWh for that month; night = 00:00–08:00 | live | archive (that month/year) |
 | Frankfurter (ECB) | USD → MXN | live | archive |
 | AWS Price List API | SV1 USD/min | live | live |
@@ -104,7 +111,9 @@ Published sources:
 
 | Source | Used for |
 |---|---|
-| OpenStreetMap (Overpass) | real field and orchard boundaries; hectares; well marker at field centroid |
+| Zermeño González et al. 2014 (*Terra Latinoamericana* 32(1)) | the farm: location, block size, trees, drip practice, season |
+| CONAGUA DR_0523 (Principal-Región Lagunera) | depth to water (140 m, Torreón–Matamoros zone) for the derived pump power |
+| OpenStreetMap (Overpass) | field boundaries for the example 8-well farm (`farm_profile_demo.json`) |
 | ISRIC SoilGrids v2 | field capacity and wilting point at each field |
 | FAO-56 Tables 11–12 | seasonal crop coefficient for the plan date (out of season → no irrigation demand) |
 | FAO Irrigation Water Management TM4; Playán et al. 2005 | water reaching the crop: drip 90 %, surface 60 %; sprinkler/micro-sprinkler 84.6 % by day vs 91.5 % at night (day/night from live solar radiation) |
@@ -133,19 +142,23 @@ engine runs, a classical feasibility step trims or fills the schedule to respect
 couples the parcels, so the problem no longer splits parcel by parcel. The MILP linearizes the
 quadratic terms exactly, and its proven bound is the reference for every approximation ratio.
 
-## Results (15 Jul 2025, archived real data, CFE 9-N July 2025, quota 60 %)
+## Results
 
-- **Farm scale (12–32 variables):** the MILP proves the optimum in ≤ 0.03 s. Simulated bifurcation and
-  annealing also reach it after the feasibility step. QAOA reaches it at 12 and 20 qubits. Rule-based
-  greedy reaches 0.75–0.89, and the fixed daytime timer uses 167 % of the quota.
-- **Well interference is negligible.** Computed from the aquifer's published transmissivity, a neighbour
-  at 500 m adds about 0.01 m of drawdown over a 6-hour window, against about 120 m of pumping lift.
-  An earlier version assumed a 25 % interference cost. That assumption was wrong, and it was the only
-  thing that made the district instances hard.
-- **District scale (25–250 synthetic wells, up to 1,000 variables):** with real interference the MILP
-  proves the optimum in ≤ 0.3 s at every size. Simulated bifurcation reaches 0.97–0.998 and annealing
-  0.95–0.97. The router always ships the exact solution. The quantum-inspired and QAOA engines are
-  benchmarks on the same QUBO, not what produces today's plan.
-- **Caveat on savings:** the optimizer may leave crop need partly unmet when pumping isn't worth its
-  cost at the grower's crop value per m³ (an example value in the demo profile). Compare "crop need
-  met" alongside "saved" before quoting a saving.
+**Real block** (CFE 9-N, live or archived data):
+
+| Day | Stage (FAO-56) | Crop need | Pumping | Saving vs fixed 08:00 timer |
+|---|---|---|---|---|
+| 28 Nov 2026 (live) | post-harvest | 1,064 m³ | 4.8 h, all at night | $276 (50 %) |
+| 15 Apr 2025 | before bud break | 2,001 m³ | 9.0 h | $449 (44 %) |
+| 15 Jul 2025 | mid-season | 2,968 m³ | 13.3 h | $449 (30 %) |
+| 15 Jul 2025, 70 % quota | mid-season | 2,968 m³ (2,077 allowed) | 9.3 h | $449 (43 %) |
+
+The saving tops out at 8 night hours × ($0.74 − $0.37)/kWh × 151.7 kW ≈ $449/day.
+
+**Multi-well benchmark** (synthetic wells with the real block's specs, 15 Jul 2025, 60 % quota): the
+exact MILP proves the optimum at every size tested, up to 250 wells (1,000 variables) in 0.9 s. Simulated
+annealing reaches 0.94–1.00 of it, simulated bifurcation 0.89–0.99, QAOA 0.996–1.00 at 12–20 qubits, and
+rule-based greedy 0.68–0.78. In earlier, tighter configurations (smaller wells, so more windows needed)
+the MILP could not finish in 2 s at 250 wells and the router handed off to simulated bifurcation. That
+handoff depends on the instance, and the dashboard reports whatever the current benchmark shows.
+

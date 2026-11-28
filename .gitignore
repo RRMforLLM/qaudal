@@ -1,0 +1,10 @@
+# AWS keys must never be committed
+claude_accessKeys.*
+*accessKeys*
+*.pem
+.env
+.venv/
+__pycache__/
+results/cache/
+.DS_Store
+!backend/certs/*.pem
