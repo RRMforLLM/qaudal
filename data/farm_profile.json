@@ -47,7 +47,9 @@
    "pump_kw": 151.7,
    "pump_provenance": "derived: P = ρ·g·Q·H / η with Q = 222.6 m³/h, H = 140 m depth to water in the Torreón–Matamoros zone (CONAGUA DR_0523, 1999 piezometry) + 10 m subsurface-drip operating pressure, η = 0.60 (wire-to-water efficiency, Chihuahua well survey range 50–69 %).",
    "aquifer": "0523",
-   "aquifer_provenance": "CONAGUA DR_0523 (Principal-Región Lagunera): Matamoros lies in the zone of largest drawdown"
+   "aquifer_provenance": "CONAGUA DR_0523 (Principal-Región Lagunera): Matamoros lies in the zone of largest drawdown",
+   "flow_provenance_es": "derivado (criterio de diseño: dimensionar el pozo para la demanda del mes pico en 20 h de bombeo): ET0 media del mes pico en el bloque = 8.13 mm/día en junio (ERA5 vía archivo de Open-Meteo, 2021–2025) × Kc medio del nogal FAO-56 1.10 ÷ eficiencia del goteo 0.90 × 44.8 ha × 10 m³/(mm·ha) = 4,451 m³/día ÷ 20 h = 222.6 m³/h (62 L/s). No hay prueba de bombeo publicada; reemplazar con el gasto medido del pozo.",
+   "pump_provenance_es": "derivado: P = ρ·g·Q·H / η con Q = 222.6 m³/h, H = 140 m de profundidad al nivel del agua en la zona Torreón–Matamoros (CONAGUA DR_0523, piezometría de 1999) + 10 m de presión de operación del goteo subterráneo, η = 0.60 (eficiencia electromecánica, rango 50–69 % en el censo de pozos de Chihuahua)."
   }
  ]
 }

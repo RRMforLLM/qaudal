@@ -76,7 +76,7 @@ def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricin
         "scenario": {"cap_pct": cap_pct, "et0_mult": et0_mult, "pricing": pricing},
         "farm": {k: w.get(k) for k in ("id", "well", "name", "crop", "area_ha", "lat", "lon", "geometry", "fc", "wp",
                                        "irrigation_method", "flow_m3h", "pump_kw", "flow_provenance",
-                                       "pump_provenance", "block", "orchard", "practice", "site", "aquifer")},
+                                       "pump_provenance", "flow_provenance_es", "pump_provenance_es", "block", "orchard", "practice", "site", "aquifer")},
         "agronomy": {"et0_mm": et0, "kc": kc, "stage": stage, "etc_mm": etc_mm, "efficiency": eff,
                      "need_m3": need_m3, "published_practice_mm_day": published,
                      "published_practice_m3": published * w["area_ha"] * 10 if published else None,
