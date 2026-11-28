@@ -355,26 +355,30 @@ over the active files.
 ## 10. Front end (`frontend/index.html`)
 
 Single file, no build step. Uses Tailwind (CDN), Chart.js 4.4, Leaflet 1.9 with Esri World Imagery tiles,
-and the Inter font.
+and the Inter font. It is built farmer-first: **Spanish by default** with an English toggle, plain
+language, and a layout that works on a phone.
 
-- **Today's plan:**
-  - savings, crop need met, pumping hours;
-  - 24-hour schedule, optimized vs. fixed timer;
-  - FAO-56 agronomy tiles;
-  - block on satellite imagery, with a ±1 km uncertainty circle;
-  - WhatsApp message with a Copy button;
-  - farm facts with provenance;
+- **Hoy / Today** (for the grower):
+  - The instruction itself, in large type: *"Prende la bomba a las 12 de la noche · Apágala a las 4:45 de
+    la madrugada"*. Times are said the way people say them (de la madrugada, de la tarde…). It reads
+    "Hoy no riegues" outside the season and "Deja la bomba prendida todo el día" when the well can't keep up.
+  - A 24-hour bar: cheap-power hours shaded, pumping in green.
+  - **Send by WhatsApp:** a `wa.me` link that opens WhatsApp with the Spanish message ready to send to the
+    field operator. The message can also be shown on screen.
+  - Three plain questions: *¿Cuánta agua?*, *¿Cuánto me ahorro?* (vs. irrigating from 8 AM, plus a monthly
+    projection) and *¿Me paso de mi cuota?*. The quota is labeled as an example until REPDA is loaded.
+  - *¿Por qué este plan?*: up to five sentences in everyday words. They cover the night tariff, the
+    weather (fresco / templado / caluroso from ET₀) and crop stage, the pump's flow, and any what-if applied.
+  - The orchard on satellite imagery, with the ±1 km uncertainty circle.
+- **¿Y si…? / What if…?:** pick a day (today, a spring day, a very hot day, or any date), "¿Y si me recortan
+  el agua?" (40–100 %), "¿Y si hace más calor?" (+0–60 %). It shows the same plain view for that scenario.
+- **Detalles técnicos / Technical details** (English, for agronomists, engineers and judges):
+  - optimized vs. fixed-timer hours;
+  - ET₀, Kc, ETc and costs;
+  - farm provenance, including how the well was derived;
+  - data-source status;
+  - the multi-well engine table, the farm, district and quantum-lane charts, and the QAOA run button;
   - CSV compliance log download.
-- **Simulate:** day picker with presets (today, spring, summer, summer at 70 % quota), quota and heat
-  sliders, tariff choice, and a fixed-timer vs. optimized comparison.
-- **Engine:**
-  - router decision;
-  - 8-well solver table (extra cost or water shortfall vs. the optimum);
-  - charts for farm scale, district scale and QAOA memory;
-  - a QAOA run button (local simulator);
-  - the data-source status panel.
-
----
 
 ## 11. Deployment
 
