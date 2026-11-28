@@ -805,12 +805,15 @@ $('#farmForm').onsubmit = async e => {
 
 // ---------------------------------------------------------------- assistant
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function md(t) {   // the model's light Markdown: **bold**, *italic*, bullets
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, '$1<i>$2</i>').replace(/^\s*[*•-]\s+/gm, '• ');
+}
 function renderChat() {
   const t = L(), farm = S.plan ? S.plan.context.farm_name : 'tu huerta';
   $('#chatSub').textContent = S.cfg.assistant ? farm : t.chatOff;
   $('#chatInput').placeholder = t.chatPh;
   const log = [{ role: 'assistant', text: S.cfg.assistant ? t.chatHello(farm) : t.chatOff }, ...S.chat];
-  $('#chatLog').innerHTML = log.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'bot'}">${esc(m.text)}${m.tools && m.tools.length ? `<div class="text-[11px] faint mt-1">${t.chatUsed([...new Set(m.tools.map(x => t.toolNames[x.tool] || x.tool))].join(', '))}</div>` : ''}</div>`).join('')
+  $('#chatLog').innerHTML = log.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'bot'}">${m.role === 'user' ? esc(m.text) : md(m.text)}${m.tools && m.tools.length ? `<div class="text-[11px] faint mt-1">${t.chatUsed([...new Set(m.tools.map(x => t.toolNames[x.tool] || x.tool))].join(', '))}</div>` : ''}</div>`).join('')
     + (S.chatBusy ? `<div class="bubble bot muted">${t.chatThinking}</div>` : '');
   $('#chatChips').innerHTML = S.cfg.assistant ? t.chips.map(c => `<button class="chipq" type="button">${esc(c)}</button>`).join('') : '';
   $$('#chatChips .chipq').forEach(b => b.onclick = () => sendChat(b.textContent));
