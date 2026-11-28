@@ -25,6 +25,11 @@ tar --exclude='__pycache__' -czf "$TMP/acuifero.tgz" backend frontend data requi
     results/benchmark.json $( [ -f results/sv1_cache.json ] && echo results/sv1_cache.json ) \
     -C "$TMP/stage" results/cache
 scp -i "$KEY" -q "$TMP/acuifero.tgz" "ec2-user@$HOST:/tmp/acuifero.tgz"
+# Secrets (e.g. GEMINI_API_KEY) go from the local, git-ignored .env to the server, readable only by the app user.
+if [ -f .env ]; then
+  scp -i "$KEY" -q .env "ec2-user@$HOST:/tmp/acuifero.env"
+  ssh -i "$KEY" "ec2-user@$HOST" 'sudo install -m 600 -o acuifero -g acuifero /tmp/acuifero.env /opt/acuifero/.env && rm /tmp/acuifero.env'
+fi
 ssh -i "$KEY" "ec2-user@$HOST" 'set -e
   sudo tar xzf /tmp/acuifero.tgz -C /opt/acuifero && rm /tmp/acuifero.tgz
   sudo bash -c "cd /opt/acuifero && UV_CACHE_DIR=/opt/uv-cache UV_PYTHON_INSTALL_DIR=/opt/uv-python \

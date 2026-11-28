@@ -301,6 +301,37 @@ Dates must be today or in the past. Validation is done by Pydantic: `cap_pct` 20
 
 ---
 
+## 7b. Farm registry and assistant
+
+**Farm registry (`backend/farm.py`):**
+- `GET /api/farms` lists farms.
+- `POST /api/farms` registers one. Required: `name`, `location_label`, `lat`, `lon`, `crop`,
+  `irrigation_method`, `area_ha`. Optional: `flow_ls`, `pump_hp`, `depth_m`, `cenace_zone`, `aquifer`.
+- Missing well data is derived and labeled:
+  - flow = peak-month ET₀ (ERA5, last 5 complete years at the point) × FAO-56 Kc mid ÷ method efficiency × area, delivered in 20 h;
+  - power = ρgQ(depth + method pressure)/0.60.
+- Soil comes from SoilGrids at the point. Farms are stored in `results/farms/<id>/` and are live immediately.
+- Every plan, live-data and optimize call takes `farm_id`. The farm's own coordinates drive weather, soil
+  and frost; its CENACE zone (validated against CENACE on creation) and aquifer are optional.
+- Without a zone, plans use the national CFE 9-N tariff.
+- Limits: 5 new farms per hour per client address and 300 farms per deployment; locations must be in Mexico.
+
+**Assistant (`backend/assistant.py`, `POST /api/chat`):** Google Gemini `generateContent` with function calling.
+
+| Tool | Returns |
+|---|---|
+| `get_plan(date, water_pct, heat_pct, pricing)` | the same plan as the dashboard, summarized: on/off times, hours, water, need, quota and well flags, savings, cheap hours, prices, dispatch text |
+| `get_farm()` | farm facts and the provenance of each value |
+| `get_data_sources(date)` | the status and fetch time of each source |
+
+- **Dates:** any past day (archive) up to 6 days ahead (forecast).
+- **Grounding:** the system prompt forbids numbers not returned by a tool and asks for WhatsApp-length
+  answers, with times in plain Spanish.
+- **Model:** `GEMINI_MODEL`, or the newest stable `gemini-*-flash` model listed for the key. The model turn
+  is echoed back verbatim, so thought signatures are preserved.
+- **Limits:** 20 messages per hour per client address, 400 per day per deployment, 600 characters per
+  message, the last 12 turns.
+
 ## 8. Testing with other data
 
 ### 8.1 Without code changes
@@ -330,7 +361,7 @@ over the active files.
 - **Crops:** only the six crops in `FAO56`. Adding a crop means adding its FAO-56 Table 11/12 row.
 - **Regions:** CENACE zone and aquifer come from the `SITES` table, so a new region needs one entry.
   The time zone is fixed at UTC−6 (correct for Chihuahua and Coahuila).
-- **No upload form in the UI;** the production plan supports one block. The screens adapt to whatever
+- **Farms are added from the UI** (section 7b); the production plan supports one block per farm. The screens adapt to whatever
   farm the profile describes (section 10).
 - **Engine time resolution:** 6-hour windows. The single-block plan is hourly.
 

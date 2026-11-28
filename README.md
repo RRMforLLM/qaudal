@@ -45,6 +45,25 @@ only holds the interface text in two languages.
 The dispatch message is built in `backend/dispatch.py`. The WhatsApp button uses a `wa.me` link (the user
 picks the contact); automatic sending would need the WhatsApp Business API.
 
+## Farms and the assistant
+
+- **Add a farm from the app** (*+ Agregar huerta*): name, municipality, a tap on the map, crop, irrigation
+  method and hectares. Well flow (L/s) and pump power (HP) are optional:
+  - flow is derived from the field's peak-month crop need (ERA5 climate at that point) delivered in 20 h;
+  - power is derived from the depth to water;
+  - both are labeled "derivado".
+  Soil comes from SoilGrids at the point. The farm is live immediately, with no restart or deploy, and is
+  stored in `results/farms/<id>/`. Weather, soil and frost dates follow the farm's coordinates. The CFE
+  tariff is national; a CENACE zone and an aquifer code are optional and validated.
+- **Ask Acuífero** (💬): a Spanish/English chat for the grower or field operator, powered by **Google
+  Gemini** with tool calling (`backend/assistant.py`). The model never invents numbers. It calls the same
+  planner as the dashboard (`get_plan`, `get_farm`, `get_data_sources`) for any day from the past up to
+  6 days ahead (forecast), including what-ifs.
+  - **Setup:** put `GEMINI_API_KEY=...` in a git-ignored `.env`. Optional: `GEMINI_MODEL`; by default the
+    newest stable "flash" model available to the key is used.
+  - **Public limits:** `ACUIFERO_CHAT_HOURLY_PER_IP` (20) and `ACUIFERO_CHAT_DAILY_CAP` (400).
+  - **Deploy:** `deploy/redeploy.sh` copies `.env` to the server with mode 600.
+
 ## Run it (≈ 60 s)
 
 Requires [uv](https://docs.astral.sh/uv/) (or any Python 3.10–3.13; the Braket SDK does not support 3.14 yet).

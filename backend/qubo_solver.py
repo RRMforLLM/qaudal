@@ -72,20 +72,20 @@ def usd_mxn() -> float:
     return fetch_fx()["usd_mxn"]
 
 
-def farm_parcels() -> list[dict]:
+def farm_parcels(farm_id: str | None = None) -> list[dict]:
     from .farm import load_farm
-    return load_farm()
+    return load_farm(farm_id)
 
 # The farm (wells, crops, pumps, real fields, soil) is loaded from data/ — see backend/farm.py.
 QUBIT_SCALES = {12: 3, 20: 5, 28: 7, 32: 8}
 
 
-def district_parcels(n_wells: int, spacing_m: float = 500.0, seed: int = 7) -> list[dict]:
+def district_parcels(n_wells: int, spacing_m: float = 500.0, seed: int = 7, farm_id: str | None = None) -> list[dict]:
     """Synthetic irrigation district: wells copied from the farm's templates (sizes and pumps jittered ±20 %)
     and laid out on a square grid with `spacing_m` between wells, centred on the Delicias plain."""
     rng = np.random.default_rng(seed)
     out = []
-    templates = farm_parcels()
+    templates = farm_parcels(farm_id)
     side = math.ceil(math.sqrt(n_wells))
     lat0, lon0 = templates[0]["lat"], templates[0]["lon"]
     for w in range(n_wells):
@@ -156,10 +156,10 @@ def build_instance(n_qubits: int, live: dict, cap_pct: float = 100.0, et0_mult: 
     if parcels is None:
         if n_qubits not in QUBIT_SCALES:
             raise ValueError(f"n_qubits must be one of {sorted(QUBIT_SCALES)}")
-        farm = farm_parcels()
+        farm = farm_parcels(live.get("farm_id"))
         n_units = QUBIT_SCALES[n_qubits]
         # A single-block farm has one unit; benchmark instances are synthetic wells built from its real specs.
-        parcels = farm[:n_units] if len(farm) >= n_units else district_parcels(n_units)
+        parcels = farm[:n_units] if len(farm) >= n_units else district_parcels(n_units, farm_id=live.get("farm_id"))
     day = date.fromisoformat(live["date"])
     P = len(parcels)
     value = np.zeros((P, T)); cost = np.zeros((P, T)); prices = np.zeros((P, T)); eff = np.zeros((P, T))
@@ -169,8 +169,8 @@ def build_instance(n_qubits: int, live: dict, cap_pct: float = 100.0, et0_mult: 
     for i, p in enumerate(parcels):
         site = live["sites"][p["site"]]
         w = live.get("well_weather", {}).get(p["id"]) or site["weather"]  # field-level weather when available
-        hourly_price = (live["cfe_9n"]["prices"] if pricing == "cfe9n"
-                        else live["cenace"][site["cenace_zone"]]["prices"])
+        zone_prices = live["cenace"].get(site.get("cenace_zone") or "", {}).get("prices")
+        hourly_price = live["cfe_9n"]["prices"] if (pricing == "cfe9n" or not zone_prices) else zone_prices
         sm_vals = [x for x in w["soil_moisture"] if x is not None]
         sm = float(np.mean(sm_vals)) if sm_vals else p["wp"]
         stress[i] = float(np.clip((p["fc"] - sm) / (p["fc"] - p["wp"]), 0.2, 1.0))  # SoilGrids, per field

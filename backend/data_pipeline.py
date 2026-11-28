@@ -185,6 +185,7 @@ def fetch_frost_dates(lat: float, lon: float, year: int) -> dict:
 
 def fetch_aquifers(codes=("0523", "0805", "0830", "0831")) -> dict:
     """Recharge, committed volume and availability (negative = deficit), hm³/yr, from CONAGUA DMA 2020."""
+    codes = tuple(c for c in codes if re.fullmatch(r"\d{4}", str(c)))
     key = "aquifers"
     cached = _cache_get(key, ttl=24 * 3600)
     if cached and not _relay_info(cached):
@@ -355,34 +356,47 @@ def fetch_sv1_price() -> dict:
 
 # --------------------------------------------------------------------------- bundle
 
-def get_live_data(day: date | None = None) -> dict:
-    """Everything the optimizer needs for `day` (default today, live). Past days use archived data."""
-    from .farm import farm_meta, load_farm  # local import: farm.py does not import this module
+MAX_FUTURE_DAYS = 6   # plans for upcoming days use the Open-Meteo forecast
+
+
+def get_live_data(day: date | None = None, farm_id: str | None = None) -> dict:
+    """Everything the optimizer needs for `day` (default today) and one farm (default: Tierra Blanca).
+    Past days use archived data; today and the next few days use live data and the weather forecast."""
+    from .farm import farm_meta, load_farm, load_profile  # local import: farm.py does not import this module
     day = day or today()
-    town_wx = fetch_weather_points({k: (s["lat"], s["lon"]) for k, s in SITES.items()}, day)
+    wells = load_farm(farm_id)
+    profile = load_profile(farm_id)
+    # Each well's "site" is either a known town (SITES) or the farm itself (farms added through the API)
+    sites = {}
+    for w in wells:
+        base = SITES.get(w["site"], {})
+        sites[w["site"]] = {"name": base.get("name") or profile.get("location_label") or w["site"],
+                            "lat": base.get("lat", w["lat"]), "lon": base.get("lon", w["lon"]),
+                            "aquifer": w.get("aquifer") or base.get("aquifer"),
+                            "cenace_zone": w.get("cenace_zone") or base.get("cenace_zone")}
+    town_wx = fetch_weather_points({k: (s["lat"], s["lon"]) for k, s in sites.items()}, day)
     tariffs = fetch_cfe_tariffs(day)
-    try:
-        wells = load_farm()
-        well_weather = fetch_weather_points({w["id"]: (w["lat"], w["lon"]) for w in wells}, day)
-        farm = {**farm_meta(), "wells": [{k: w[k] for k in ("id", "well", "name", "crop", "site", "area_ha", "lat",
-                                                              "lon", "fc", "wp", "osm_way", "irrigation_method")}
-                                         for w in wells]}
-    except Exception as e:
-        well_weather, farm = {}, {"error": str(e)}
-    frost = {k: fetch_frost_dates(s["lat"], s["lon"], day.year) for k, s in SITES.items()}
+    well_weather = fetch_weather_points({w["id"]: (w["lat"], w["lon"]) for w in wells}, day)
+    farm = {**farm_meta(farm_id), "wells": [{k: w.get(k) for k in ("id", "well", "name", "crop", "site", "area_ha", "lat",
+                                                                     "lon", "fc", "wp", "osm_way", "irrigation_method")}
+                                            for w in wells]}
+    frost = {k: fetch_frost_dates(s["lat"], s["lon"], day.year) for k, s in sites.items()}
+    zones = sorted({s["cenace_zone"] for s in sites.values() if s["cenace_zone"]})
+    codes = tuple(sorted({s["aquifer"] for s in sites.values() if s["aquifer"]} | set(AQUIFER_FALLBACK)))
     empty = {"et0": [0.0] * 24, "soil_moisture": [None] * 24, "temperature": [None] * 24, "radiation": [0.0] * 24,
              "source": "fallback"}
     return {
         "date": day.isoformat(),
         "is_today": day == today(),
+        "is_future": day > today(),
+        "farm_id": farm_id,
         "timestamp": datetime.now(CHIHUAHUA_TZ).isoformat(timespec="minutes"),
-        "sites": {k: {**{f: SITES[k][f] for f in ("name", "lat", "lon", "aquifer", "cenace_zone")},
-                      "weather": town_wx.get(k, empty)} for k in SITES},
+        "sites": {k: {**s, "weather": town_wx.get(k, empty)} for k, s in sites.items()},
         "well_weather": well_weather,
         "frost": frost,
         "farm": farm,
-        "aquifers": fetch_aquifers(),
-        "cenace": {z: fetch_cenace_prices(z, day) for z in CENACE_ZONES},
+        "aquifers": fetch_aquifers(codes),
+        "cenace": {z: fetch_cenace_prices(z, day) for z in zones},
         "cfe": tariffs,
         "cfe_9n": {"prices": cfe_9n_prices(tariffs), "day_mxn_kwh": tariffs["9N_day"],
                    "night_mxn_kwh": tariffs["9N_night"], "night_hours": "00:00–08:00", "source": tariffs["source"]},

@@ -50,6 +50,13 @@
   table.eng td, table.eng th { padding:9px 10px; border-bottom:1px solid var(--line); }
   table.eng tr.pick td { background:var(--green-2); }
   [hidden] { display:none !important; }
+  .field label { display:block; font-size:14px; font-weight:600; margin-bottom:4px; }
+  .field input, .field select { width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:15px; background:#fff; }
+  .field .hint { font-size:12px; color:var(--mute); margin-top:3px; }
+  .bubble { max-width:85%; padding:9px 12px; border-radius:14px; font-size:14.5px; line-height:1.5; white-space:pre-wrap; }
+  .bubble.me { background:#dcf3c8; margin-left:auto; border-bottom-right-radius:4px; }
+  .bubble.bot { background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .chipq { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:13px; font-weight:500; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -73,6 +80,12 @@
     <button class="tab" data-tab="tech" data-i18n="tabTech"></button>
   </nav>
 
+  <div class="flex items-center gap-2 mb-4 flex-wrap">
+    <span class="text-sm font-semibold muted" data-i18n="farmLabel"></span>
+    <select id="farmSel" class="pick py-2 font-semibold" style="min-width:220px"></select>
+    <button class="btn-2 py-2" id="addFarmBtn" data-i18n="addFarm"></button>
+  </div>
+
   <!-- ================= HOY ================= -->
   <section id="tab-hoy"><div id="viewToday"><div class="card p-6 muted" data-i18n="loading"></div></div></section>
 
@@ -84,6 +97,7 @@
           <div class="font-bold text-lg" data-i18n="wiDayQ"></div>
           <div class="grid grid-cols-1 gap-2 mt-3" id="dayPicks">
             <button class="pick on" data-day="today" data-i18n="wiToday"></button>
+            <button class="pick" data-day="tomorrow" data-i18n="wiTomorrow"></button>
             <button class="pick" data-day="spring" data-i18n="wiApril"></button>
             <button class="pick" data-day="summer" data-i18n="wiJuly"></button>
           </div>
@@ -150,7 +164,7 @@ const TXT = {
     climate: e => e < 3 ? 'fresco' : e < 5 ? 'templado' : e < 7 ? 'caluroso' : 'muy caluroso',
     amount: e => e < 3 ? 'poca' : e < 5.5 ? 'regular' : 'mucha',
     stage: { 'pre-budbreak': 'por brotar', initial: 'empezando a brotar', development: 'echando hojas', 'mid-season': 'en plena temporada', 'late season': 'en su etapa final', 'post-harvest': 'en descanso después de la cosecha', 'out of season': 'fuera de su temporada de riego' },
-    dateLocale: 'es-MX', liveNote: 'Datos en vivo', archiveNote: 'Datos históricos reales',
+    dateLocale: 'es-MX', liveNote: 'Datos en vivo', archiveNote: 'Datos históricos reales', forecastNote: 'Pronóstico del clima',
     crops: { Nogal: { name: 'nogal', who: 'tus nogales', pl: true }, Manzana: { name: 'manzano', who: 'tus manzanos', pl: true },
       Alfalfa: { name: 'alfalfa', who: 'tu alfalfa', pl: false }, Chile: { name: 'chile', who: 'tu chile', pl: false },
       'Algodón': { name: 'algodón', who: 'tu algodón', pl: false }, Cebolla: { name: 'cebolla', who: 'tu cebolla', pl: false } },
@@ -186,7 +200,7 @@ const TXT = {
     climate: e => e < 3 ? 'cool' : e < 5 ? 'mild' : e < 7 ? 'hot' : 'very hot',
     amount: e => e < 3 ? 'little' : e < 5.5 ? 'a moderate amount of' : 'a lot of',
     stage: { 'pre-budbreak': 'about to bud', initial: 'starting to bud', development: 'leafing out', 'mid-season': 'in full season', 'late season': 'in their final stage', 'post-harvest': 'resting after harvest', 'out of season': 'outside their irrigation season' },
-    dateLocale: 'en-US', liveNote: 'Live data', archiveNote: 'Real historical data',
+    dateLocale: 'en-US', liveNote: 'Live data', archiveNote: 'Real historical data', forecastNote: 'Weather forecast',
     crops: { Nogal: { name: 'pecan', who: 'your pecan trees', pl: true }, Manzana: { name: 'apple', who: 'your apple trees', pl: true },
       Alfalfa: { name: 'alfalfa', who: 'your alfalfa', pl: false }, Chile: { name: 'chile', who: 'your chile', pl: false },
       'Algodón': { name: 'cotton', who: 'your cotton', pl: false }, Cebolla: { name: 'onion', who: 'your onions', pl: true } },
@@ -196,7 +210,8 @@ const TXT = {
 const L = () => TXT[S.lang];
 const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
 const cropOf = p => L().crops[p.context.crop] || { name: p.context.crop.toLowerCase(), who: p.context.crop.toLowerCase(), pl: false };
-const PRESET_YEAR = new Date().getFullYear() - 1;   // last complete season: the archive has every day of it
+const PRESET_YEAR = new Date().getFullYear() - 1;
+const isoPlus = n => { const d = new Date(S.today + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };   // last complete season: the archive has every day of it
 function hourRanges(hours) {                        // [0..7] → "de las 12 de la noche a las 8 de la mañana"
   const hs = [...hours].sort((a, b) => a - b), out = [];
   for (const h of hs) { const last = out[out.length - 1]; if (last && last[1] === h) last[1] = h + 1; else out.push([h, h + 1]); }
@@ -238,7 +253,7 @@ function renderView(el, p, opts = {}) {
   const dur = o.pump_hours, hh = Math.floor(dur), mm = Math.round((dur - hh) * 60 / 5) * 5;
   const stageWord = t.stage[a.stage] || a.stage;
   const crop = cropOf(p), ctx = p.context;
-  const title = opts.replay ? t.replayFor(longDate(p.date)) : t.planFor(longDate(p.date));
+  const title = (opts.replay && !p.is_future) ? t.replayFor(longDate(p.date)) : t.planFor(longDate(p.date));
 
   // hero instruction
   let hero;
@@ -275,7 +290,7 @@ function renderView(el, p, opts = {}) {
   el.innerHTML = `
     <div class="card p-6 md:p-8">
       <div class="flex justify-between gap-3 flex-wrap"><div class="eyebrow uppercase tracking-wide">${title}</div>
-        <div class="text-xs muted">● ${p.is_today ? t.liveNote : t.archiveNote}</div></div>
+        <div class="text-xs muted">● ${p.is_today ? t.liveNote : p.is_future ? t.forecastNote : t.archiveNote}</div></div>
       <div class="mt-4">${hero}</div>
       ${subline}
       ${dur > 0 ? `<div class="mt-5">${dayBar(o.hourly, ctx.cheap_hours)}</div>` : ''}
@@ -324,14 +339,15 @@ async function post(url, body) {
   const d = await r.json(); if (!r.ok) throw new Error(d.detail || 'Error'); return d;
 }
 async function loadToday() {
-  [S.plan, S.live] = await Promise.all([post('/api/plan', {}), fetch('/api/live-data').then(r => r.json())]);
+  const fq = S.farmId ? `?farm_id=${encodeURIComponent(S.farmId)}` : '';
+  [S.plan, S.live] = await Promise.all([post('/api/plan', { farm_id: S.farmId }), fetch('/api/live-data' + fq).then(r => r.json())]);
   $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name);
   renderView($('#viewToday'), S.plan, { map: true });
   if (!$('#tab-tech').hidden) renderTech();
 }
 function wiScenario() {
   const day = S.wiDay === 'today' ? null : S.wiDay;
-  return { date: day, cap_pct: +$('#cap').value, et0_mult: +$('#et0').value, pricing: 'cfe9n' };
+  return { farm_id: S.farmId, date: day, cap_pct: +$('#cap').value, et0_mult: +$('#et0').value, pricing: 'cfe9n' };
 }
 async function runWhatIf() {
   $('#runWhatIf').disabled = true;
@@ -343,6 +359,7 @@ async function runWhatIf() {
 // ---------------------------------------------------------------- controls
 function applyLang() {
   document.documentElement.lang = S.lang;
+  if (typeof renderChat === 'function' && $('#chatPanel')) renderChat();
   $$('[data-i18n]').forEach(e => { const v = L()[e.dataset.i18n]; if (typeof v === 'string') e.textContent = v; else if (typeof v === 'function' && /wiApril|wiJuly/.test(e.dataset.i18n)) e.textContent = v(PRESET_YEAR); });
   $$('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
   sliders();
@@ -366,7 +383,7 @@ function sliders() {
   $('#et0v').textContent = h ? `+${h}%` : L().wiNormalV;
 }
 $('#cap').oninput = sliders; $('#et0').oninput = sliders;
-$$('#dayPicks .pick').forEach(b => b.onclick = () => { $$('#dayPicks .pick').forEach(x => x.classList.toggle('on', x === b)); S.wiDay = { today: 'today', spring: `${PRESET_YEAR}-04-15`, summer: `${PRESET_YEAR}-07-15` }[b.dataset.day]; $('#day').value = S.wiDay === 'today' ? S.today : S.wiDay; runWhatIf(); });
+$$('#dayPicks .pick').forEach(b => b.onclick = () => { $$('#dayPicks .pick').forEach(x => x.classList.toggle('on', x === b)); S.wiDay = { today: 'today', tomorrow: isoPlus(1), spring: `${PRESET_YEAR}-04-15`, summer: `${PRESET_YEAR}-07-15` }[b.dataset.day]; $('#day').value = S.wiDay === 'today' ? S.today : S.wiDay; runWhatIf(); });
 $('#day').max = S.today; $('#day').value = S.today;
 $('#day').onchange = () => { $$('#dayPicks .pick').forEach(x => x.classList.remove('on')); S.wiDay = $('#day').value === S.today ? 'today' : $('#day').value; };
 $('#runWhatIf').onclick = runWhatIf;
@@ -567,7 +584,7 @@ async function loadEngine() {
   const x = TT();
   if (!S.eng) {
     $('#router').innerHTML = `<span class="muted">${x.solving}</span>`;
-    try { S.eng = (await post('/api/optimize', { n_qubits: 32, backend: 'off' })).result; }
+    try { S.eng = (await post('/api/optimize', { farm_id: S.farmId, n_qubits: 32, backend: 'off' })).result; }
     catch (e) { $('#router').innerHTML = `<span style="color:var(--red)">${e.message}</span>`; return; }
   }
   if (!$('#router')) return;
@@ -610,7 +627,7 @@ async function runQaoa() {
   const x = TT();
   $('#runQaoa').disabled = true; $('#qaoaOut').innerHTML = `<span class="muted">${x.training}</span>`;
   try {
-    const r = (await post('/api/optimize', { n_qubits: +S.lane, backend: 'local' })).result, q = r.qaoa, v = r.solvers.qaoa;
+    const r = (await post('/api/optimize', { farm_id: S.farmId, n_qubits: +S.lane, backend: 'local' })).result, q = r.qaoa, v = r.solvers.qaoa;
     if (!v) { $('#qaoaOut').innerHTML = `<span style="color:var(--amber)">${x.qaoaUnavailable}</span>`; return; }
     $('#qaoaOut').innerHTML = `<div class="grid grid-cols-2 md:grid-cols-5 gap-4 num">
       <div><div class="text-xs muted">${x.qQuality}</div><div class="text-xl font-semibold">${fmt(100 * v.approx_ratio, 1)}%</div></div>
@@ -631,12 +648,192 @@ function downloadCsv() {
 
 // ---------------------------------------------------------------- start
 applyLang();
-loadToday().then(() => {
+(async () => {
+  try { S.cfg = await (await fetch('/api/config')).json(); } catch (e) {}
+  $('#day').max = isoPlus(S.cfg.max_future_days || 0);
+  await loadFarms();
+})().then(loadToday).then(() => {
+  renderChat();
   const h = location.hash.slice(1);
   if (h === 'en') { S.lang = 'en'; applyLang(); }
   const tab = { whatif: 'whatif', sim: 'whatif', tech: 'tech', engine: 'tech' }[h];
   if (tab) $(`.tab[data-tab="${tab}"]`).click();
 }).catch(e => $('#viewToday').innerHTML = `<div class="card p-6" style="color:var(--red)">${e.message}</div>`);
+</script>
+
+<!-- ================= Agregar huerta ================= -->
+<div id="farmModal" hidden class="fixed inset-0 z-[1000] overflow-y-auto" style="background:rgba(20,30,24,.45)">
+  <div class="card p-5 md:p-6 w-[min(760px,calc(100vw-1.5rem))] mx-auto my-6">
+    <div class="flex justify-between items-start gap-3">
+      <div><div class="text-xl font-extrabold" data-i18n="afTitle"></div><div class="text-sm muted mt-1" data-i18n="afIntro"></div></div>
+      <button class="btn-2 py-1 px-3" id="afClose">✕</button>
+    </div>
+    <form id="farmForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+      <div class="field"><label data-i18n="afName"></label><input name="name" required maxlength="80"></div>
+      <div class="field"><label data-i18n="afPlace"></label><input name="location_label" required maxlength="120"><div class="hint" data-i18n="afPlaceHint"></div></div>
+      <div class="field md:col-span-2"><label data-i18n="afMap"></label><div id="pickMap" class="h-[260px] rounded-xl"></div>
+        <div class="hint" id="afCoords"></div></div>
+      <div class="field"><label data-i18n="afCrop"></label><select name="crop" id="afCrop"></select></div>
+      <div class="field"><label data-i18n="afMethod"></label><select name="irrigation_method" id="afMethod"></select></div>
+      <div class="field"><label data-i18n="afArea"></label><input name="area_ha" type="number" step="0.1" min="0.5" required></div>
+      <div class="field"><label data-i18n="afFlow"></label><input name="flow_ls" type="number" step="0.1" min="0"><div class="hint" data-i18n="afFlowHint"></div></div>
+      <div class="field"><label data-i18n="afHp"></label><input name="pump_hp" type="number" step="1" min="0"><div class="hint" data-i18n="afHpHint"></div></div>
+      <div class="field"><label data-i18n="afDepth"></label><input name="depth_m" type="number" step="1" min="0"><div class="hint" data-i18n="afDepthHint"></div></div>
+      <div class="field"><label data-i18n="afZone"></label><input name="cenace_zone" maxlength="40"><div class="hint" data-i18n="afZoneHint"></div></div>
+      <div class="field"><label data-i18n="afAquifer"></label><input name="aquifer" maxlength="4" pattern="\d{4}"><div class="hint" data-i18n="afAquiferHint"></div></div>
+      <div class="md:col-span-2 flex items-center gap-3 flex-wrap">
+        <button class="btn" type="submit" id="afSubmit" data-i18n="afSave"></button>
+        <span class="text-sm" id="afStatus"></span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= Asistente ================= -->
+<button id="chatBtn" class="btn fixed bottom-4 right-4 z-[900] shadow-lg"><span>💬</span><span data-i18n="chatOpen"></span></button>
+<div id="chatPanel" hidden class="card fixed bottom-20 right-3 z-[950] flex flex-col shadow-xl" style="width:min(430px,calc(100vw - 1.5rem)); height:min(640px,calc(100vh - 7rem)); background:#efeae2">
+  <div class="flex items-center justify-between px-4 py-3 rounded-t-[18px]" style="background:var(--green); color:#fff">
+    <div><div class="font-bold" data-i18n="chatTitle"></div><div class="text-xs opacity-90" id="chatSub"></div></div>
+    <button id="chatClose" class="text-xl px-2">✕</button>
+  </div>
+  <div id="chatLog" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+  <div id="chatChips" class="flex gap-2 overflow-x-auto px-3 pb-2"></div>
+  <form id="chatForm" class="flex gap-2 p-3 border-t" style="border-color:var(--line); background:#fff; border-radius:0 0 18px 18px">
+    <input id="chatInput" class="flex-1 border rounded-full px-4 py-2 text-[15px]" style="border-color:var(--line)" maxlength="600" autocomplete="off">
+    <button class="btn py-2 px-4" id="chatSend">➤</button>
+  </form>
+</div>
+
+<script>
+// ---------------------------------------------------------------- farms
+const FARM_TXT = {
+  es: { farmLabel: 'Huerta:', addFarm: '+ Agregar huerta', afTitle: 'Agregar una huerta', afIntro: 'Con esto basta para empezar. Lo que no sepas del pozo lo calculamos y lo marcamos como "derivado".',
+    afName: 'Nombre de la huerta', afPlace: 'Municipio y estado', afPlaceHint: 'Ej. Delicias, Chihuahua', afMap: 'Toca el mapa en tu parcela',
+    afCrop: 'Cultivo', afMethod: 'Método de riego', afArea: 'Superficie (hectáreas)', afFlow: 'Gasto del pozo (litros por segundo)', afFlowHint: 'Opcional. Si no lo sabes, lo calculamos con el clima de tu parcela.',
+    afHp: 'Potencia de la bomba (HP)', afHpHint: 'Si no la sabes, pon la profundidad al agua.', afDepth: 'Profundidad aproximada al agua (m)', afDepthHint: 'Solo si no sabes los HP.',
+    afZone: 'Zona de carga CENACE (opcional)', afZoneHint: 'Ej. LAGUNA, CHIHUAHUA. Vacío = tarifa CFE 9-N.', afAquifer: 'Clave del acuífero CONAGUA (opcional)', afAquiferHint: '4 dígitos, ej. 0831.',
+    afSave: 'Guardar huerta', afSaving: 'Guardando… (consultando suelo y clima de tu parcela)', afPick: 'Toca el mapa para marcar tu parcela.', afPicked: (a, b) => `Ubicación: ${a}, ${b}`,
+    afDone: 'Listo. Ya puedes ver su plan.', afNeedPoint: 'Marca tu parcela en el mapa.',
+    cropNames: { Nogal: 'Nogal', Manzana: 'Manzano', Alfalfa: 'Alfalfa', Chile: 'Chile', 'Algodón': 'Algodón', Cebolla: 'Cebolla' },
+    methodNames: { drip: 'Goteo', surface: 'Gravedad (inundación)', sprinkler: 'Aspersión', microsprinkler: 'Microaspersión' },
+    wiTomorrow: 'Mañana (pronóstico)', userFarm: 'registrada por el productor',
+    chatOpen: 'Pregúntale a Acuífero', chatTitle: 'Acuífero · asistente de riego', chatPh: 'Escribe tu pregunta…',
+    chatHello: f => `¡Hola! Soy el asistente de riego de ${f}. Pregúntame lo que quieras sobre el riego: horarios, agua, ahorro o "¿y si…?".`,
+    chatOff: 'El asistente se activa cuando se configure la clave de Gemini en el servidor.', chatThinking: 'Consultando el plan…',
+    chatUsed: t => `consulté: ${t}`, chatErr: 'No pude responder: ',
+    chips: ['¿A qué hora prendo la bomba hoy?', '¿Y mañana?', '¿Y si me recortan 30% el agua?', '¿Por qué no riego en el día?', '¿De dónde salen los datos?'],
+    toolNames: { get_plan: 'el plan', get_farm: 'datos de la huerta', get_data_sources: 'fuentes de datos' } },
+  en: { farmLabel: 'Farm:', addFarm: '+ Add a farm', afTitle: 'Add a farm', afIntro: 'This is enough to start. Whatever you don\'t know about the well we estimate and label "derived".',
+    afName: 'Farm name', afPlace: 'Municipality and state', afPlaceHint: 'e.g. Delicias, Chihuahua', afMap: 'Tap your field on the map',
+    afCrop: 'Crop', afMethod: 'Irrigation method', afArea: 'Area (hectares)', afFlow: 'Well flow (litres per second)', afFlowHint: 'Optional. If unknown, we estimate it from your field\'s climate.',
+    afHp: 'Pump power (HP)', afHpHint: 'If unknown, give the depth to water.', afDepth: 'Approximate depth to water (m)', afDepthHint: 'Only if you don\'t know the HP.',
+    afZone: 'CENACE load zone (optional)', afZoneHint: 'e.g. LAGUNA, CHIHUAHUA. Empty = CFE 9-N tariff.', afAquifer: 'CONAGUA aquifer code (optional)', afAquiferHint: '4 digits, e.g. 0831.',
+    afSave: 'Save farm', afSaving: 'Saving… (fetching your field\'s soil and climate)', afPick: 'Tap the map to mark your field.', afPicked: (a, b) => `Location: ${a}, ${b}`,
+    afDone: 'Done. Its plan is ready.', afNeedPoint: 'Mark your field on the map.',
+    cropNames: { Nogal: 'Pecan', Manzana: 'Apple', Alfalfa: 'Alfalfa', Chile: 'Chile', 'Algodón': 'Cotton', Cebolla: 'Onion' },
+    methodNames: { drip: 'Drip', surface: 'Surface (flood)', sprinkler: 'Sprinkler', microsprinkler: 'Micro-sprinkler' },
+    wiTomorrow: 'Tomorrow (forecast)', userFarm: 'registered by the grower',
+    chatOpen: 'Ask Acuífero', chatTitle: 'Acuífero · irrigation assistant', chatPh: 'Type your question…',
+    chatHello: f => `Hi! I'm the irrigation assistant for ${f}. Ask me anything about irrigation: times, water, savings or "what if…?".`,
+    chatOff: 'The assistant turns on once the Gemini key is configured on the server.', chatThinking: 'Checking the plan…',
+    chatUsed: t => `checked: ${t}`, chatErr: 'I couldn\'t answer: ',
+    chips: ['When do I turn the pump on today?', 'And tomorrow?', 'What if they cut my water 30%?', 'Why not irrigate during the day?', 'Where does the data come from?'],
+    toolNames: { get_plan: 'the plan', get_farm: 'farm data', get_data_sources: 'data sources' } },
+};
+Object.keys(FARM_TXT).forEach(k => Object.assign(TXT[k], FARM_TXT[k]));
+S.farmId = new URLSearchParams(location.search).get('farm') || localStorage.getItem('acuifero.farm') || null;
+S.chat = []; S.cfg = {};
+
+async function loadFarms() {
+  const farms = await (await fetch('/api/farms')).json();
+  if (S.farmId && !farms.some(f => f.id === S.farmId)) S.farmId = null;
+  $('#farmSel').innerHTML = farms.map(f => `<option value="${f.id}" ${f.id === (S.farmId || 'tierra-blanca') ? 'selected' : ''}>${f.name.replace(/</g, '&lt;')}${f.location ? ' · ' + f.location.replace(/</g, '&lt;') : ''}</option>`).join('');
+}
+$('#farmSel').onchange = () => selectFarm($('#farmSel').value);
+async function selectFarm(id) {
+  S.farmId = id === 'tierra-blanca' ? null : id;
+  if (S.farmId) localStorage.setItem('acuifero.farm', S.farmId); else localStorage.removeItem('acuifero.farm');
+  const u = new URL(location.href); if (S.farmId) u.searchParams.set('farm', S.farmId); else u.searchParams.delete('farm'); history.replaceState(null, '', u);
+  S.wplan = null; S.eng = null; S.chat = [];
+  $('#viewToday').innerHTML = `<div class="card p-6 muted">${L().loading}</div>`;
+  await loadToday();
+  if (!$('#tab-whatif').hidden) runWhatIf();
+  renderChat();
+}
+
+// add-farm modal
+let pickMap = null, pickMarker = null, picked = null;
+function fillSelects() {
+  $('#afCrop').innerHTML = Object.entries(L().cropNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('#afMethod').innerHTML = Object.entries(L().methodNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+}
+$('#addFarmBtn').onclick = () => {
+  fillSelects(); $('#farmModal').hidden = false; $('#afStatus').textContent = '';
+  $('#afCoords').textContent = picked ? L().afPicked(picked[0].toFixed(5), picked[1].toFixed(5)) : L().afPick;
+  if (!pickMap) {
+    pickMap = L_.map('pickMap', { scrollWheelZoom: true });
+    L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri', maxZoom: 18 }).addTo(pickMap);
+    pickMap.setView([27.5, -105], 6);
+    pickMap.on('click', e => {
+      picked = [e.latlng.lat, e.latlng.lng];
+      if (pickMarker) pickMarker.setLatLng(e.latlng); else pickMarker = L_.marker(e.latlng).addTo(pickMap);
+      $('#afCoords').textContent = L().afPicked(picked[0].toFixed(5), picked[1].toFixed(5));
+    });
+  }
+  setTimeout(() => pickMap.invalidateSize(), 80);
+};
+$('#afClose').onclick = () => { $('#farmModal').hidden = true; };
+$('#farmForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!picked) { $('#afStatus').innerHTML = `<span style="color:var(--red)">${L().afNeedPoint}</span>`; return; }
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  const num = k => fd[k] === '' || fd[k] == null ? null : +fd[k];
+  const body = { name: fd.name, location_label: fd.location_label, lat: picked[0], lon: picked[1], crop: fd.crop, irrigation_method: fd.irrigation_method,
+    area_ha: num('area_ha'), flow_ls: num('flow_ls'), pump_hp: num('pump_hp'), depth_m: num('depth_m'), cenace_zone: fd.cenace_zone || null, aquifer: fd.aquifer || null };
+  $('#afSubmit').disabled = true; $('#afStatus').textContent = L().afSaving;
+  try {
+    const r = await fetch('/api/farms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(Array.isArray(d.detail) ? d.detail.map(x => x.loc?.slice(-1)[0] + ': ' + x.msg).join(' · ') : d.detail);
+    $('#afStatus').innerHTML = `<span style="color:var(--green)">${L().afDone}</span>`;
+    await loadFarms(); $('#farmSel').value = d.id;
+    setTimeout(() => { $('#farmModal').hidden = true; e.target.reset(); picked = null; if (pickMarker) { pickMarker.remove(); pickMarker = null; } }, 700);
+    await selectFarm(d.id);
+  } catch (err) { $('#afStatus').innerHTML = `<span style="color:var(--red)">${err.message}</span>`; }
+  finally { $('#afSubmit').disabled = false; }
+};
+
+// ---------------------------------------------------------------- assistant
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function renderChat() {
+  const t = L(), farm = S.plan ? S.plan.context.farm_name : 'tu huerta';
+  $('#chatSub').textContent = S.cfg.assistant ? farm : t.chatOff;
+  $('#chatInput').placeholder = t.chatPh;
+  const log = [{ role: 'assistant', text: S.cfg.assistant ? t.chatHello(farm) : t.chatOff }, ...S.chat];
+  $('#chatLog').innerHTML = log.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'bot'}">${esc(m.text)}${m.tools && m.tools.length ? `<div class="text-[11px] faint mt-1">${t.chatUsed([...new Set(m.tools.map(x => t.toolNames[x.tool] || x.tool))].join(', '))}</div>` : ''}</div>`).join('')
+    + (S.chatBusy ? `<div class="bubble bot muted">${t.chatThinking}</div>` : '');
+  $('#chatChips').innerHTML = S.cfg.assistant ? t.chips.map(c => `<button class="chipq" type="button">${esc(c)}</button>`).join('') : '';
+  $$('#chatChips .chipq').forEach(b => b.onclick = () => sendChat(b.textContent));
+  $('#chatInput').disabled = $('#chatSend').disabled = !S.cfg.assistant || S.chatBusy;
+  $('#chatLog').scrollTop = $('#chatLog').scrollHeight;
+}
+async function sendChat(text) {
+  text = (text || '').trim(); if (!text || S.chatBusy) return;
+  S.chat.push({ role: 'user', text }); S.chatBusy = true; renderChat();
+  try {
+    const d = await post('/api/chat', { farm_id: S.farmId, lang: S.lang, messages: S.chat.map(m => ({ role: m.role, text: m.text })) });
+    S.chat.push({ role: 'assistant', text: d.reply, tools: d.tools });
+  } catch (e) { S.chat.push({ role: 'assistant', text: L().chatErr + e.message }); }
+  finally { S.chatBusy = false; renderChat(); }
+}
+$('#chatBtn').onclick = () => { $('#chatPanel').hidden = !$('#chatPanel').hidden; renderChat(); if (!$('#chatPanel').hidden) $('#chatInput').focus(); };
+$('#chatClose').onclick = () => { $('#chatPanel').hidden = true; };
+$('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatInput').value; $('#chatInput').value = ''; sendChat(v); };
+applyLang();   // fill the labels of the form and chat above (they're parsed after the first script)
+window.addEventListener('load', () => {
+  if (location.hash === '#agregar' || location.hash === '#add') setTimeout(() => $('#addFarmBtn').click(), 300);
+  if (location.hash === '#chat') setTimeout(() => $('#chatBtn').click(), 1500);
+});
 </script>
 </body>
 </html>

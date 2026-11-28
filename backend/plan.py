@@ -50,8 +50,10 @@ def _metrics(on: list[float], price: list[float], kw: float, flow: float) -> dic
 def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricing: str = "cfe9n") -> dict:
     import json
     from .farm import PROFILE
-    profile = json.loads(PROFILE.read_text())
-    w = load_farm()[0]
+    from .farm import load_profile
+    farm_id = live.get("farm_id")
+    profile = load_profile(farm_id)
+    w = load_farm(farm_id)[0]
     day = date.fromisoformat(live["date"])
     wx = live.get("well_weather", {}).get(w["id"]) or live["sites"][w["site"]]["weather"]
     season = (w.get("practice") or {}).get("season")
@@ -64,6 +66,8 @@ def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricin
     flow, kw = w["flow_m3h"], w["pump_kw"]
     max_m3 = 24 * flow
     deliver_m3 = min(need_m3, quota_m3, max_m3)
+    if pricing == "cenace" and not live["sites"][w["site"]].get("cenace_zone"):
+        pricing = "cfe9n"   # this farm has no CENACE load zone on record: use the CFE tariff
     price = _hourly_price_mxn_kwh(live, w["site"], pricing)
 
     opt_order = sorted(range(24), key=lambda h: (price[h], h))           # cheapest hours first (exact optimum)
@@ -80,10 +84,13 @@ def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricin
     cheap_hours = [h for h in range(24) if price[h] <= lo + 1e-9] if pricing == "cfe9n" else sorted(opt_order[:8])
     saved = fixed_same["pump_cost_mxn"] - opt["pump_cost_mxn"]
     return {
-        "date": live["date"], "is_today": live.get("is_today"),
+        "date": live["date"], "is_today": live.get("is_today"), "is_future": live.get("is_future", False),
+        "farm_id": farm_id or "tierra-blanca",
         "scenario": {"cap_pct": cap_pct, "et0_mult": et0_mult, "pricing": pricing,
                      "fixed_timer_start_h": FIXED_TIMER_START_H},
         "context": {"farm_name": profile.get("farm_name"), "location_label": profile.get("location_label"),
+                    "user_created": profile.get("user_created", False),
+                    "flow_source": w.get("flow_source", "derived"), "pump_source": w.get("pump_source", "derived"),
                     "source_short": profile.get("source_short"), "crop": w["crop"], "site_name": site["name"],
                     "cenace_zone": site["cenace_zone"], "aquifer_code": aq_code, "aquifer_name": aq.get("name"),
                     "aquifer_note": aq.get("note"), "cheap_hours": cheap_hours,
