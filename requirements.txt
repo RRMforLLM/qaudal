@@ -1,0 +1,8 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+requests>=2.32
+numpy>=2.0
+scipy>=1.13
+amazon-braket-sdk>=1.128
+pydantic>=2.7
+certifi>=2024.0

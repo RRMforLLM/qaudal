@@ -1,0 +1,216 @@
+{
+ "28": {
+  "timestamp": "2026-11-28T14:59",
+  "scenario": {
+   "cap_pct": 60.0,
+   "et0_mult": 1.5,
+   "pricing": "cenace"
+  },
+  "solver": {
+   "schedule": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     1,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     0
+    ]
+   ],
+   "qubo_energy": -5251.537389795849,
+   "pump_cost_mxn": 1955.1567000000002,
+   "energy_kwh": 4590.0,
+   "mxn_per_kwh": 0.42596006535947717,
+   "water_m3": 7560.0,
+   "effective_water_m3": 6250.68,
+   "quota_m3": 8172.0,
+   "quota_overage_m3": 0.0,
+   "quota_compliant": true,
+   "need_met_pct": 53.84615384615385,
+   "over_irrigated_windows": 0,
+   "crop_value_mxn": 7355.108000000001,
+   "net_value_mxn": 5399.9513,
+   "approx_ratio": 0.9139143556194516,
+   "raw": {
+    "qubo_energy": -5251.537389795849,
+    "net_value_mxn": 5399.9513,
+    "quota_overage_m3": 0.0,
+    "quota_compliant": true,
+    "over_irrigated_windows": 0,
+    "approx_ratio": 0.9139143556194516
+   },
+   "seconds": 44.908551931381226
+  },
+  "info": {
+   "backend": "sv1",
+   "n_qubits": 28,
+   "shots": 1000,
+   "angles": {
+    "gammas": [
+     0.16058697873956052,
+     0.3912834528237573
+    ],
+    "betas": [
+     0.07981530411902506,
+     -0.390156446731008
+    ]
+   },
+   "trained": null,
+   "depth": 86,
+   "two_qubit_gates": 756,
+   "statevector_bytes": 4294967296,
+   "device": "SV1",
+   "task_arn": "arn:aws:braket:us-east-1:566057504185:quantum-task/69645331-1c1b-4273-b63b-d40c5cb5d8b6",
+   "mean_energy": 6290.719139332678,
+   "distinct_samples": 1000,
+   "wall_s": 44.908551931381226,
+   "sim_seconds": 35.203,
+   "aws_cost_usd": 0.04400375,
+   "source": "live"
+  }
+ },
+ "32": {
+  "timestamp": "2026-11-28T15:13",
+  "scenario": {
+   "cap_pct": 60.0,
+   "et0_mult": 1.5,
+   "pricing": "cenace"
+  },
+  "solver": {
+   "schedule": [
+    [
+     0,
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "qubo_energy": -5873.227494444465,
+   "pump_cost_mxn": 2143.65855,
+   "energy_kwh": 5040.0,
+   "mxn_per_kwh": 0.4253290773809524,
+   "water_m3": 8340.0,
+   "effective_water_m3": 6997.4400000000005,
+   "quota_m3": 8604.0,
+   "quota_overage_m3": 0.0,
+   "quota_compliant": true,
+   "need_met_pct": 57.14285714285714,
+   "over_irrigated_windows": 0,
+   "crop_value_mxn": 8067.388,
+   "net_value_mxn": 5923.72945,
+   "approx_ratio": 0.9418319770693823,
+   "raw": {
+    "qubo_energy": -5873.227494444465,
+    "net_value_mxn": 5923.72945,
+    "quota_overage_m3": 0.0,
+    "quota_compliant": true,
+    "over_irrigated_windows": 0,
+    "approx_ratio": 0.9418319770693823
+   },
+   "seconds": 830.043615102768
+  },
+  "info": {
+   "backend": "sv1",
+   "n_qubits": 32,
+   "shots": 1000,
+   "angles": {
+    "gammas": [
+     0.16058697873956052,
+     0.3912834528237573
+    ],
+    "betas": [
+     0.07981530411902506,
+     -0.390156446731008
+    ]
+   },
+   "trained": null,
+   "depth": 98,
+   "two_qubit_gates": 992,
+   "statevector_bytes": 68719476736,
+   "device": "SV1",
+   "task_arn": "arn:aws:braket:us-east-1:566057504185:quantum-task/c67afd3f-fe97-48d1-b36e-30b2fc502a9a",
+   "mean_energy": 9115.947065977767,
+   "distinct_samples": 1000,
+   "wall_s": 830.043615102768,
+   "sim_seconds": 822.439,
+   "aws_cost_usd": 1.02804875,
+   "source": "live"
+  }
+ }
+}

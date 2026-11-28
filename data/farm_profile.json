@@ -1,0 +1,53 @@
+{
+ "farm_name": "Huerta Tierra Blanca",
+ "mode": "single_block",
+ "source": "Zermeño González A. et al. (2014). Efecto del sistema de riego y clima en la eficiencia del uso de agua de nogal pecanero. Terra Latinoamericana 32(1). https://scielo.org.mx/scielo.php?pid=S0187-57792014000100023&script=sci_arttext",
+ "note": "Every field states its provenance. 'published' = from the paper above; 'derived' = computed from published numbers (formula given); 'source' fields cite the document used.",
+ "wells": [
+  {
+   "id": "TB1",
+   "well": "Pozo Tierra Blanca",
+   "name": "Huerta Tierra Blanca (bloque de estudio)",
+   "crop": "Nogal",
+   "site": "mieleras",
+   "well_field": "mieleras",
+   "irrigation_method": "drip",
+   "value_mxn_m3": null,
+   "block": {
+    "lat": 25.4167,
+    "lon": -103.3,
+    "ns_m": 1120,
+    "ew_m": 400,
+    "provenance": "published: property Tierra Blanca, ejido Mieleras, Matamoros, Coahuila; 25°25' N, 103°18' W, 1200 m; study area 1120 m N–S × 400 m E–W. Coordinates are given to the arc-minute, so the position is accurate to about ±1 km."
+   },
+   "orchard": {
+    "cultivars": "Wichita, Western Schley",
+    "tree_age_years": 50,
+    "tree_height_m": 14,
+    "spacing": "tresbolillo, 15 m",
+    "provenance": "published"
+   },
+   "practice": {
+    "method": "subsurface drip, daily",
+    "mean_depth_mm_day": 5.0,
+    "season": {
+     "start": [
+      3,
+      1
+     ],
+     "end": [
+      11,
+      30
+     ]
+    },
+    "provenance": "published: irrigated daily March–November with subsurface drip, mean depth 5 mm/day"
+   },
+   "flow_m3h": 222.6,
+   "flow_provenance": "derived (design convention: size the well for peak-month crop need in 20 h of pumping): peak monthly ET0 at the block = 8.13 mm/day in June (ERA5 via Open-Meteo archive, 2021–2025) × FAO-56 walnut Kc mid 1.10 ÷ drip efficiency 0.90 × 44.8 ha × 10 m³/(mm·ha) = 4,451 m³/day ÷ 20 h = 222.6 m³/h (62 L/s). No published pump test; replace with the well's measured flow.",
+   "pump_kw": 151.7,
+   "pump_provenance": "derived: P = ρ·g·Q·H / η with Q = 222.6 m³/h, H = 140 m depth to water in the Torreón–Matamoros zone (CONAGUA DR_0523, 1999 piezometry) + 10 m subsurface-drip operating pressure, η = 0.60 (wire-to-water efficiency, Chihuahua well survey range 50–69 %).",
+   "aquifer": "0523",
+   "aquifer_provenance": "CONAGUA DR_0523 (Principal-Región Lagunera): Matamoros lies in the zone of largest drawdown"
+  }
+ ]
+}
