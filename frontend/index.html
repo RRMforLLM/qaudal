@@ -505,6 +505,7 @@ const TECH = {
   },
 };
 const TT = () => TECH[S.lang];
+const hx = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');   // escape user text before innerHTML
 const loc = () => S.lang === 'es' ? 'es-MX' : 'en-US';
 const fmt = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString(loc(), { maximumFractionDigits: d, minimumFractionDigits: d });
 const mxn = v => `$${fmt(v)}`;
@@ -569,13 +570,13 @@ function renderTech() {
   const fact = (k, v) => `<div class="flex justify-between gap-4 border-b pb-2" style="border-color:var(--line)"><span class="muted">${k}</span><span class="text-right">${v}</span></div>`;
   const dms = (v, pos, neg) => { const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60); return `${d}°${String(m).padStart(2, '0')}′ ${v >= 0 ? pos : neg}`; };
   const season = pr && pr.season ? [x.months[pr.season.start[0] - 1], x.months[pr.season.end[0] - 1]] : null;
-  $('#farmFacts').innerHTML = fact(x.location, `${p.context.location_label} · ${dms(f.lat, 'N', 'S')}, ${dms(f.lon, 'E', 'W')}${b.elev_m ? ` · ${fmt(b.elev_m)} m` : ''}${b.uncertainty_m ? ` (±${fmt(b.uncertainty_m / 1000, 1)} km)` : ''}`) + fact(x.block, `${b.ns_m} × ${b.ew_m} m = ${fmt(f.area_ha, 1)} ha`) +
-    (o2 ? fact(x.trees, `${o2.cultivars} · ${o2.tree_age_years} ${x.years} · ${o2.spacing}`) : '') +
+  $('#farmFacts').innerHTML = fact(x.location, `${hx(p.context.location_label)} · ${dms(f.lat, 'N', 'S')}, ${dms(f.lon, 'E', 'W')}${b.elev_m ? ` · ${fmt(b.elev_m)} m` : ''}${b.uncertainty_m ? ` (±${fmt(b.uncertainty_m / 1000, 1)} km)` : ''}`) + fact(x.block, `${b.ns_m} × ${b.ew_m} m = ${fmt(f.area_ha, 1)} ha`) +
+    (o2 ? fact(x.trees, `${hx(o2.cultivars)} · ${hx(o2.tree_age_years)} ${x.years} · ${hx(o2.spacing)}`) : '') +
     fact(x.irrigation, `${x.methods[f.irrigation_method] || f.irrigation_method}${pr && pr.mean_depth_mm_day && season ? ' · ' + x.practice(fmt(pr.mean_depth_mm_day, 1), season[0], season[1]) : ''}`) +
     fact(x.soil, x.soilV(f.fc, f.wp)) +
-    fact(x.flow, `${fmt(f.flow_m3h, 1)} m³/h`) + `<div class="text-xs muted">${S.lang === 'es' ? (f.flow_provenance_es || f.flow_provenance) : f.flow_provenance}</div>` +
-    fact(x.power, `${fmt(f.pump_kw, 1)} kW`) + `<div class="text-xs muted">${S.lang === 'es' ? (f.pump_provenance_es || f.pump_provenance) : f.pump_provenance}</div>` +
-    (p.context.source_short ? `<div class="text-xs muted pt-1">${x.source}: ${p.context.source_short}</div>` : '');
+    fact(x.flow, `${fmt(f.flow_m3h, 1)} m³/h`) + `<div class="text-xs muted">${hx(S.lang === 'es' ? (f.flow_provenance_es || f.flow_provenance) : f.flow_provenance)}</div>` +
+    fact(x.power, `${fmt(f.pump_kw, 1)} kW`) + `<div class="text-xs muted">${hx(S.lang === 'es' ? (f.pump_provenance_es || f.pump_provenance) : f.pump_provenance)}</div>` +
+    (p.context.source_short ? `<div class="text-xs muted pt-1">${x.source}: ${hx(p.context.source_short)}</div>` : '');
   renderSources(); loadEngine();
 }
 function renderSources() {
@@ -587,7 +588,7 @@ function renderSources() {
     [r.prices(ctx.cenace_zone, z.date || '—'), 'CENACE SW-PEND' + at(z), z.source || 'fallback'],
     [r.cfe(Lv.cfe.month, Lv.cfe.year, Lv.cfe['9N_day'], Lv.cfe['9N_night']), nm.cfe + at(Lv.cfe), Lv.cfe.source],
     [r.aquifer(ctx.aquifer_code, ctx.aquifer_name), (ctx.aquifer_note || 'CONAGUA SIGAGIS') + at(aq), ctx.aquifer_note ? 'published' : aq.source],
-    ...(ctx.source_short ? [[r.farm, ctx.source_short, 'published']] : []),
+    ...(ctx.source_short ? [[r.farm, hx(ctx.source_short), 'published']] : []),
     [r.soil, 'ISRIC SoilGrids v2', 'stored'],
     [x.satRow, p.agronomy.satellite ? `Sentinel-2 L2A · ${p.agronomy.satellite.date}` : 'Sentinel-2 L2A', p.agronomy.satellite ? 'live' : 'fallback'],
     [r.kc, 'FAO-56, tablas 11–12'.replace('tablas', S.lang === 'es' ? 'tablas' : 'Tables'), 'published'],
@@ -774,7 +775,7 @@ S.chat = []; S.cfg = {};
 async function loadFarms() {
   const farms = await (await fetch('/api/farms')).json();
   if (S.farmId && !farms.some(f => f.id === S.farmId)) S.farmId = null;
-  $('#farmSel').innerHTML = farms.map(f => `<option value="${f.id}" ${f.id === (S.farmId || 'tierra-blanca') ? 'selected' : ''}>${f.name.replace(/</g, '&lt;')}${f.location ? ' · ' + f.location.replace(/</g, '&lt;') : ''}</option>`).join('');
+  $('#farmSel').innerHTML = farms.map(f => `<option value="${hx(f.id)}" ${f.id === (S.farmId || 'tierra-blanca') ? 'selected' : ''}>${hx(f.name)}${f.location ? ' · ' + hx(f.location) : ''}</option>`).join('');
 }
 $('#farmSel').onchange = () => selectFarm($('#farmSel').value);
 async function selectFarm(id) {

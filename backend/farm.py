@@ -332,6 +332,8 @@ def create_farm(spec: dict) -> dict:
     area = float(spec.get("area_ha") or 0)
     if not name or not label:
         raise ValueError("Falta el nombre de la huerta o el municipio.")
+    if re.search(r"[<>{}\\`]", name + label):
+        raise ValueError("El nombre y el municipio solo pueden llevar letras, números y puntuación simple.")
     s_, w_, n_, e_ = MEXICO_BBOX
     if not (s_ <= lat <= n_ and w_ <= lon <= e_):
         raise ValueError("La ubicación debe estar en México.")
