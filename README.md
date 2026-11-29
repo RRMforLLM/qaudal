@@ -72,6 +72,18 @@ picks the contact); automatic sending would need the WhatsApp Business API.
     newest stable "flash" model available to the key is used.
   - **Public limits:** `QAUDAL_CHAT_HOURLY_PER_IP` (20) and `QAUDAL_CHAT_DAILY_CAP` (400).
   - **Deploy:** `deploy/redeploy.sh` copies `.env` to the server with mode 600.
+  - **It drives the app (agent):** the farmer doesn't need to find buttons. Say *"quiero registrar mi
+    huerta…"*, *"enséñame julio con 30 % menos agua"*, *"cámbiame a la otra huerta"* or *"en inglés"*, by
+    typing or with 🎤 (the browser's speech recognition, es-MX). The model's UI tools (`show_screen`,
+    `show_scenario`, `list_farms`, `switch_farm`, `set_language`, `find_place`, `fill_farm_form`,
+    `register_farm`, `delete_farm`) come back to the page as `actions` that it performs on screen.
+    Each message also sends what the screen shows (current tab, form open, the point the farmer pinned).
+    - **No invented coordinates:** `find_place` (Open-Meteo geocoding / GeoNames) only centers the map on
+      the town. The parcel point is always the farmer's own map tap or phone GPS, and `register_farm`
+      refuses to run without one.
+    - **Confirmation first:** the agent reads back a summary and registers only after a "sí". Fields the
+      farmer doesn't know stay empty and are derived and labeled as usual. The owner token goes to the
+      browser, never to the model.
 
 ## Satellite crop monitoring
 

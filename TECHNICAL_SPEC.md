@@ -334,6 +334,21 @@ Dates must be today or in the past. Validation is done by Pydantic: `cap_pct` 20
 | `get_farm()` | farm facts and the provenance of each value |
 | `get_data_sources(date)` | the status and fetch time of each source |
 
+**Agent tools (UI control).** `POST /api/chat` also takes `ui`: `{screen, farm_form_open, picked: [lat, lon] | null, picked_by: "map" | "gps"}`. It returns `actions`, which the page executes in order.
+
+| Tool | Action / effect |
+|---|---|
+| `show_screen(screen)` | `screen`: switch tab (hoy / whatif / tech) |
+| `show_scenario(date, water_pct, heat_pct)` | `scenario`: sets and runs the ¿Y si…? controls; returns the same summary as `get_plan` |
+| `list_farms()` / `switch_farm(farm_id)` | `farm`: select a registered farm (later tool calls in the same turn use it) |
+| `set_language(lang)` | `lang` |
+| `find_place(query)` | server only: Open-Meteo geocoding, Mexico, settlement centers |
+| `fill_farm_form(fields…, center_lat/lon, use_gps)` | `form`: open and fill the add-farm form, center the map, or ask the browser for GPS |
+| `register_farm(fields…)` | `create_farm` with `ui.picked` as the point (error if none); `farm_created` carries the owner token to the browser only; shares the 5/hour creation limit |
+| `delete_farm()` | `delete`: the page's own owner-token delete, with a confirm dialog |
+
+The model never supplies the parcel coordinates. Tool rounds per message: 6.
+
 - **Dates:** any past day (archive) up to 6 days ahead (forecast).
 - **Grounding:** the system prompt forbids numbers not returned by a tool and asks for WhatsApp-length
   answers, with times in plain Spanish.

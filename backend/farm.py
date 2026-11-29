@@ -279,6 +279,25 @@ def list_farms() -> list[dict]:
 
 # ---------------------------------------------------------------- onboarding a new farm
 
+import threading as _threading
+import time as _time
+from collections import defaultdict as _dd, deque as _dq
+_rate_lock = _threading.Lock()
+_creations: dict = _dd(_dq)
+
+
+def check_creation_rate(ip: str, per_hour: int = 5) -> None:
+    """Public-demo limit on new farms per client address (shared by the form and the assistant)."""
+    now = _time.time()
+    with _rate_lock:
+        q = _creations[ip]
+        while q and now - q[0] > 3600:
+            q.popleft()
+        if len(q) >= per_hour:
+            raise PermissionError("Demasiadas huertas nuevas en una hora desde esta conexión.")
+        q.append(now)
+
+
 MEXICO_BBOX = (14.0, -118.5, 33.0, -86.0)     # S, W, N, E
 CROPS = tuple(FAO56)
 METHODS = tuple(METHOD_EFFICIENCY)

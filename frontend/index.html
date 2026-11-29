@@ -738,8 +738,8 @@ applyLang();
 </div>
 
 <!-- ================= Asistente ================= -->
-<button id="chatBtn" class="btn fixed bottom-4 right-4 z-[900] shadow-lg"><span>💬</span><span data-i18n="chatOpen"></span></button>
-<div id="chatPanel" hidden class="card fixed bottom-20 right-3 z-[950] flex flex-col shadow-xl" style="width:min(430px,calc(100vw - 1.5rem)); height:min(640px,calc(100vh - 7rem)); background:#efeae2">
+<button id="chatBtn" class="btn fixed bottom-4 right-4 z-[1050] shadow-lg"><span>💬</span><span data-i18n="chatOpen"></span></button>
+<div id="chatPanel" hidden class="card fixed bottom-20 right-3 z-[1100] flex flex-col shadow-xl" style="width:min(430px,calc(100vw - 1.5rem)); height:min(640px,calc(100vh - 7rem)); background:#efeae2">
   <div class="flex items-center justify-between px-4 py-3 rounded-t-[18px]" style="background:var(--green); color:#fff">
     <div><div class="font-bold" data-i18n="chatTitle"></div><div class="text-xs opacity-90" id="chatSub"></div></div>
     <button id="chatClose" class="text-xl px-2">✕</button>
@@ -748,6 +748,7 @@ applyLang();
   <div id="chatChips" class="flex gap-2 overflow-x-auto px-3 pb-2"></div>
   <form id="chatForm" class="flex gap-2 p-3 border-t" style="border-color:var(--line); background:#fff; border-radius:0 0 18px 18px">
     <input id="chatInput" class="flex-1 border rounded-full px-4 py-2 text-[15px]" style="border-color:var(--line)" maxlength="600" autocomplete="off">
+    <button class="btn-2 py-2 px-3" id="chatMic" type="button" hidden title="Hablar">🎤</button>
     <button class="btn py-2 px-4" id="chatSend">➤</button>
   </form>
 </div>
@@ -769,11 +770,14 @@ const FARM_TXT = {
     methodNames: { drip: 'Goteo', surface: 'Gravedad (inundación)', sprinkler: 'Aspersión', microsprinkler: 'Microaspersión' },
     wiTomorrow: 'Mañana (pronóstico)', userFarm: 'registrada por el productor',
     chatOpen: 'Pregúntale a Qaudal', chatTitle: 'Qaudal · asistente de riego', chatPh: 'Escribe tu pregunta…',
-    chatHello: f => `¡Hola! Soy el asistente de riego de ${f}. Pregúntame lo que quieras sobre el riego: horarios, agua, ahorro o "¿y si…?".`,
+    chatHello: f => `¡Hola! Soy el asistente de riego de ${f}. Pregúntame lo que quieras sobre el riego: horarios, agua, ahorro o "¿y si…?". También manejo la app por ti: registro tu huerta, te enseño otro día o cambio de huerta. Escribe o toca 🎤 para hablar.`,
     chatOff: 'El asistente se activa cuando se configure la clave de Gemini en el servidor.', chatThinking: 'Consultando el plan…',
     chatUsed: t => `consulté: ${t}`, chatErr: 'No pude responder: ',
-    chips: ['¿A qué hora prendo la bomba hoy?', '¿Y mañana?', '¿Y si me recortan 30% el agua?', '¿Por qué no riego en el día?', '¿De dónde salen los datos?'],
-    toolNames: { get_plan: 'el plan', get_farm: 'datos de la huerta', get_data_sources: 'fuentes de datos' } },
+    chips: ['¿A qué hora prendo la bomba hoy?', 'Quiero registrar mi huerta', '¿Y si me recortan 30% el agua?', 'Enséñame cómo sería en julio', '¿De dónde salen los datos?'],
+    toolNames: { get_plan: 'el plan', get_farm: 'datos de la huerta', get_data_sources: 'fuentes de datos', show_screen: 'cambió de pantalla', show_scenario: 'abrió un escenario',
+      list_farms: 'huertas registradas', switch_farm: 'cambió de huerta', set_language: 'idioma', find_place: 'buscó el lugar', fill_farm_form: 'llenó el formulario',
+      register_farm: 'registró la huerta', delete_farm: 'borrar huerta' },
+    gpsAsk: 'Pidiendo tu ubicación…', gpsErr: 'No pude leer tu ubicación; toca tu parcela en el mapa.', micOn: 'Te escucho…' },
   en: { farmLabel: 'Farm:', addFarm: '+ Add a farm', afTitle: 'Add a farm', afIntro: 'This is enough to start. Whatever you don\'t know about the well we estimate and label "derived".',
     afName: 'Farm name', afPlace: 'Municipality and state', afPlaceHint: 'e.g. Delicias, Chihuahua', afMap: 'Tap your field on the map',
     afCrop: 'Crop', afMethod: 'Irrigation method', afArea: 'Area (hectares)', afFlow: 'Well flow (litres per second)', afFlowHint: 'Optional. If unknown, we estimate it from your field\'s climate.',
@@ -788,11 +792,14 @@ const FARM_TXT = {
     methodNames: { drip: 'Drip', surface: 'Surface (flood)', sprinkler: 'Sprinkler', microsprinkler: 'Micro-sprinkler' },
     wiTomorrow: 'Tomorrow (forecast)', userFarm: 'registered by the grower',
     chatOpen: 'Ask Qaudal', chatTitle: 'Qaudal · irrigation assistant', chatPh: 'Type your question…',
-    chatHello: f => `Hi! I'm the irrigation assistant for ${f}. Ask me anything about irrigation: times, water, savings or "what if…?".`,
+    chatHello: f => `Hi! I'm the irrigation assistant for ${f}. Ask me anything about irrigation: times, water, savings or "what if…?". I can also drive the app for you: register your farm, show another day or switch farms. Type or tap 🎤 to talk.`,
     chatOff: 'The assistant turns on once the Gemini key is configured on the server.', chatThinking: 'Checking the plan…',
     chatUsed: t => `checked: ${t}`, chatErr: 'I couldn\'t answer: ',
-    chips: ['When do I turn the pump on today?', 'And tomorrow?', 'What if they cut my water 30%?', 'Why not irrigate during the day?', 'Where does the data come from?'],
-    toolNames: { get_plan: 'the plan', get_farm: 'farm data', get_data_sources: 'data sources' } },
+    chips: ['When do I turn the pump on today?', 'I want to register my farm', 'What if they cut my water 30%?', 'Show me what July would look like', 'Where does the data come from?'],
+    toolNames: { get_plan: 'the plan', get_farm: 'farm data', get_data_sources: 'data sources', show_screen: 'changed screen', show_scenario: 'opened a scenario',
+      list_farms: 'registered farms', switch_farm: 'switched farm', set_language: 'language', find_place: 'looked up the place', fill_farm_form: 'filled the form',
+      register_farm: 'registered the farm', delete_farm: 'delete farm' },
+    gpsAsk: 'Asking for your location…', gpsErr: 'Couldn\'t read your location; tap your field on the map.', micOn: 'Listening…' },
 };
 Object.keys(FARM_TXT).forEach(k => Object.assign(TXT[k], FARM_TXT[k]));
 S.farmId = new URLSearchParams(location.search).get('farm') || localStorage.getItem('qaudal.farm') || localStorage.getItem('acuifero.farm') || null;
@@ -804,11 +811,11 @@ async function loadFarms() {
   $('#farmSel').innerHTML = farms.map(f => `<option value="${hx(f.id)}" ${f.id === (S.farmId || 'tierra-blanca') ? 'selected' : ''}>${hx(f.name)}${f.location ? ' · ' + hx(f.location) : ''}</option>`).join('');
 }
 $('#farmSel').onchange = () => selectFarm($('#farmSel').value);
-async function selectFarm(id) {
+async function selectFarm(id, keepChat = false) {
   S.farmId = id === 'tierra-blanca' ? null : id;
   localStorage.removeItem('acuifero.farm'); if (S.farmId) localStorage.setItem('qaudal.farm', S.farmId); else localStorage.removeItem('qaudal.farm');
   const u = new URL(location.href); if (S.farmId) u.searchParams.set('farm', S.farmId); else u.searchParams.delete('farm'); history.replaceState(null, '', u);
-  S.wplan = null; S.eng = null; S.chat = [];
+  S.wplan = null; S.eng = null; if (!keepChat) S.chat = [];
   $('#viewToday').innerHTML = `<div class="card p-6 muted">${L().loading}</div>`;
   await loadToday();
   if (!$('#tab-whatif').hidden) runWhatIf();
@@ -816,7 +823,7 @@ async function selectFarm(id) {
 }
 
 // add-farm modal
-let pickMap = null, pickMarker = null, picked = null;
+let pickMap = null, pickMarker = null, picked = null, pickedBy = null;
 function fillSelects() {
   $('#afCrop').innerHTML = Object.entries(L().cropNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   $('#afMethod').innerHTML = Object.entries(L().methodNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
@@ -831,7 +838,7 @@ $('#addFarmBtn').onclick = () => {
     L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri', maxZoom: 18 }).addTo(pickMap);
     pickMap.setView([27.5, -105], 6);
     pickMap.on('click', e => {
-      picked = [e.latlng.lat, e.latlng.lng];
+      picked = [e.latlng.lat, e.latlng.lng]; pickedBy = 'map';
       if (pickMarker) pickMarker.setLatLng(e.latlng); else pickMarker = L_.marker(e.latlng).addTo(pickMap);
       $('#afCoords').textContent = L().afPicked(picked[0].toFixed(5), picked[1].toFixed(5));
     });
@@ -855,7 +862,7 @@ $('#farmForm').onsubmit = async e => {
     $('#afStatus').innerHTML = `<span style="color:var(--green)">${L().afDone}</span>`;
     const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}'); owners[d.id] = d.owner_token; localStorage.setItem('qaudal.owners', JSON.stringify(owners));
     await loadFarms(); $('#farmSel').value = d.id;
-    setTimeout(() => { $('#farmModal').hidden = true; e.target.reset(); picked = null; if (pickMarker) { pickMarker.remove(); pickMarker = null; } }, 700);
+    setTimeout(() => { $('#farmModal').hidden = true; e.target.reset(); picked = null; pickedBy = null; if (pickMarker) { pickMarker.remove(); pickMarker = null; } }, 700);
     await selectFarm(d.id);
   } catch (err) { $('#afStatus').innerHTML = `<span style="color:var(--red)">${err.message}</span>`; }
   finally { $('#afSubmit').disabled = false; }
@@ -894,10 +901,71 @@ async function sendChat(text) {
   text = (text || '').trim(); if (!text || S.chatBusy) return;
   S.chat.push({ role: 'user', text }); S.chatBusy = true; renderChat();
   try {
-    const d = await post('/api/chat', { farm_id: S.farmId, lang: S.lang, messages: S.chat.map(m => ({ role: m.role, text: m.text })) });
+    const ui = { screen: ['hoy', 'whatif', 'tech'].find(t => !$(`#tab-${t}`).hidden) || 'hoy', farm_form_open: !$('#farmModal').hidden, picked, picked_by: pickedBy };
+    const d = await post('/api/chat', { farm_id: S.farmId, lang: S.lang, messages: S.chat.map(m => ({ role: m.role, text: m.text })), ui });
     S.chat.push({ role: 'assistant', text: d.reply, tools: d.tools });
+    S.chatBusy = false; renderChat();
+    for (const a of d.actions || []) { try { await runAction(a); } catch (e) { console.warn('action', a.type, e); } }
   } catch (e) { S.chat.push({ role: 'assistant', text: L().chatErr + e.message }); }
   finally { S.chatBusy = false; renderChat(); }
+}
+// The assistant drives the app: each UI tool it calls on the server comes back as an action the page performs.
+function pinPoint(lat, lon, by) {
+  picked = [lat, lon]; pickedBy = by;
+  const ll = L_.latLng(lat, lon);
+  if (pickMarker) pickMarker.setLatLng(ll); else pickMarker = L_.marker(ll).addTo(pickMap);
+  pickMap.setView(ll, 16);
+  $('#afCoords').textContent = L().afPicked(lat.toFixed(5), lon.toFixed(5));
+}
+async function runAction(a) {
+  if (a.type === 'screen') $(`.tab[data-tab="${a.screen}"]`).click();
+  else if (a.type === 'lang') { S.lang = a.lang; applyLang(); }
+  else if (a.type === 'scenario') {
+    S.wiDay = a.date && a.date !== S.today ? a.date : 'today';
+    $$('#dayPicks .pick').forEach(x => x.classList.toggle('on', x.dataset.day === 'today' && S.wiDay === 'today'));
+    $('#day').value = S.wiDay === 'today' ? S.today : S.wiDay;
+    $('#cap').value = a.cap_pct; $('#et0').value = a.et0_mult; sliders();
+    S.wplan = S.wplan || {};   // the tab click must not run the previous scenario first
+    $$('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === 'whatif'));
+    ['hoy', 'whatif', 'tech'].forEach(t => $(`#tab-${t}`).hidden = t !== 'whatif');
+    window.scrollTo({ top: 0 });
+    await runWhatIf();
+  }
+  else if (a.type === 'farm') { $('#farmModal').hidden = true; await selectFarm(a.farm_id, true); $('#farmSel').value = a.farm_id; }
+  else if (a.type === 'form') {
+    if ($('#farmModal').hidden) $('#addFarmBtn').click();
+    const f = $('#farmForm');
+    Object.entries(a.fields || {}).forEach(([k, v]) => { const el = f.elements[k]; if (el) el.value = String(v); });
+    if (a.center && !picked) { setTimeout(() => pickMap.setView(a.center, 14), 150); $('#afCoords').textContent = L().afPick; }
+    if (a.gps && navigator.geolocation) {
+      $('#afCoords').textContent = L().gpsAsk;
+      navigator.geolocation.getCurrentPosition(pos => pinPoint(pos.coords.latitude, pos.coords.longitude, 'gps'),
+        () => { $('#afCoords').textContent = L().gpsErr; }, { enableHighAccuracy: true, timeout: 15000 });
+    }
+  }
+  else if (a.type === 'farm_created') {
+    const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}'); owners[a.farm_id] = a.owner_token; localStorage.setItem('qaudal.owners', JSON.stringify(owners));
+    $('#farmModal').hidden = true; $('#farmForm').reset(); picked = null; pickedBy = null;
+    if (pickMarker) { pickMap.removeLayer(pickMarker); pickMarker = null; }
+    await loadFarms(); $('#farmSel').value = a.farm_id; $('.tab[data-tab="hoy"]').click(); await selectFarm(a.farm_id, true);
+  }
+  else if (a.type === 'delete') { renderOwner(); if (!$('#delFarmBtn').hidden) $('#delFarmBtn').click(); }
+}
+// Voice input: the browser's own speech recognition (Chrome, Edge, Safari); Mexican Spanish by default.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  $('#chatMic').hidden = false;
+  $('#chatMic').onclick = () => {
+    const r = new SR(); r.lang = S.lang === 'es' ? 'es-MX' : 'en-US'; r.interimResults = true;
+    const before = $('#chatInput').placeholder; $('#chatInput').placeholder = L().micOn; $('#chatMic').classList.add('on');
+    r.onresult = e => {
+      const t = [...e.results].map(x => x[0].transcript).join('');
+      $('#chatInput').value = t;
+      if (e.results[e.results.length - 1].isFinal) { $('#chatInput').value = ''; sendChat(t); }
+    };
+    r.onend = () => { $('#chatInput').placeholder = before; $('#chatMic').classList.remove('on'); };
+    r.start();
+  };
 }
 $('#chatBtn').onclick = () => { $('#chatPanel').hidden = !$('#chatPanel').hidden; renderChat(); if (!$('#chatPanel').hidden) $('#chatInput').focus(); };
 $('#chatClose').onclick = () => { $('#chatPanel').hidden = true; };
