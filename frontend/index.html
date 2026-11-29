@@ -742,7 +742,9 @@ applyLang();
       <div class="field"><label data-i18n="afFlow"></label><input name="flow_ls" type="number" step="0.1" min="0"><div class="hint" data-i18n="afFlowHint"></div></div>
       <div class="field"><label data-i18n="afHp"></label><input name="pump_hp" type="number" step="1" min="0"><div class="hint" data-i18n="afHpHint"></div></div>
       <div class="field"><label data-i18n="afDepth"></label><input name="depth_m" type="number" step="1" min="0"><div class="hint" data-i18n="afDepthHint"></div></div>
-      <div class="field"><label data-i18n="afTariff"></label><select name="cfe_tariff" id="afTariff"></select><div class="hint" data-i18n="afTariffHint"></div></div>
+      <div class="field"><label data-i18n="afTariff"></label><select name="cfe_tariff" id="afTariff"></select><div class="hint" data-i18n="afTariffHint"></div>
+        <label class="btn-2 py-1 mt-2 inline-block cursor-pointer text-sm"><span data-i18n="billBtn"></span><input type="file" accept="image/*,application/pdf" class="hidden" data-bill></label>
+        <div class="hint" id="afBill"></div></div>
       <div class="field"><label data-i18n="afStart"></label><select name="current_start_h" id="afStart"></select><div class="hint" data-i18n="afStartHint"></div></div>
       <div class="field"><label data-i18n="afZone"></label><input name="cenace_zone" maxlength="40"><div class="hint" data-i18n="afZoneHint"></div></div>
       <div class="field"><label data-i18n="afAquifer"></label><input name="aquifer" maxlength="4" pattern="\d{4}"><div class="hint" data-i18n="afAquiferHint"></div></div>
@@ -765,6 +767,7 @@ applyLang();
   <div id="chatChips" class="flex gap-2 overflow-x-auto px-3 pb-2"></div>
   <form id="chatForm" class="flex gap-2 p-3 border-t" style="border-color:var(--line); background:#fff; border-radius:0 0 18px 18px">
     <input id="chatInput" class="flex-1 border rounded-full px-4 py-2 text-[15px]" style="border-color:var(--line)" maxlength="600" autocomplete="off">
+    <label class="btn-2 py-2 px-3 cursor-pointer" title="Foto del recibo de luz">📷<input type="file" accept="image/*,application/pdf" class="hidden" data-bill></label>
     <button class="btn-2 py-2 px-3" id="chatMic" type="button" hidden title="Hablar">🎤</button>
     <button class="btn py-2 px-4" id="chatSend">➤</button>
   </form>
@@ -793,7 +796,11 @@ const FARM_TXT = {
     chips: ['¿A qué hora prendo la bomba hoy?', 'Quiero registrar mi huerta', '¿Y si me recortan 30% el agua?', 'Enséñame cómo sería en julio', '¿De dónde salen los datos?'],
     toolNames: { get_plan: 'el plan', get_farm: 'datos de la huerta', get_data_sources: 'fuentes de datos', show_screen: 'cambió de pantalla', show_scenario: 'abrió un escenario',
       list_farms: 'huertas registradas', switch_farm: 'cambió de huerta', set_language: 'idioma', find_place: 'buscó el lugar', fill_farm_form: 'llenó el formulario',
-      register_farm: 'registró la huerta', delete_farm: 'borrar huerta' },
+      register_farm: 'registró la huerta', delete_farm: 'borrar huerta', read_bill: 'leyó el recibo con IA' },
+    billBtn: '📷 Leer de mi recibo de luz', billReading: 'Leyendo tu recibo con IA…', billNotCfe: 'Eso no parece un recibo de CFE.', billUnreadable: 'No se alcanza a leer; prueba con otra foto.',
+    billRead: b => `Leí tu recibo de CFE (IA): tarifa ${b.tariff_printed || '¿?'}${b.period[0] ? `, del ${b.period[0]} al ${b.period[1] || '¿?'}` : ''}${b.kwh ? `, ${Math.round(b.kwh).toLocaleString('es-MX')} kWh` : ''}${b.amount_mxn ? `, total $${Math.round(b.amount_mxn).toLocaleString('es-MX')}` : ''}. Revisa que coincida.`,
+    billOther: t => `Tu recibo dice tarifa ${t}: Qaudal solo calcula 9-N y 9-CU, así que la dejé en "No sé".`,
+    billFilled: t => `Puse tu tarifa ${t} en el formulario.`,
     gpsAsk: 'Pidiendo tu ubicación…', gpsErr: 'No pude leer tu ubicación; toca tu parcela en el mapa.', micOn: 'Te escucho…' },
   en: { farmLabel: 'Farm:', addFarm: '+ Add a farm', afTitle: 'Add a farm', afIntro: 'This is enough to start. Whatever you don\'t know about the well we estimate and label "derived".',
     afName: 'Farm name', afPlace: 'Municipality and state', afPlaceHint: 'e.g. Delicias, Chihuahua', afMap: 'Tap your field on the map',
@@ -815,7 +822,11 @@ const FARM_TXT = {
     chips: ['When do I turn the pump on today?', 'I want to register my farm', 'What if they cut my water 30%?', 'Show me what July would look like', 'Where does the data come from?'],
     toolNames: { get_plan: 'the plan', get_farm: 'farm data', get_data_sources: 'data sources', show_screen: 'changed screen', show_scenario: 'opened a scenario',
       list_farms: 'registered farms', switch_farm: 'switched farm', set_language: 'language', find_place: 'looked up the place', fill_farm_form: 'filled the form',
-      register_farm: 'registered the farm', delete_farm: 'delete farm' },
+      register_farm: 'registered the farm', delete_farm: 'delete farm', read_bill: 'read the bill with AI' },
+    billBtn: '📷 Read it from my power bill', billReading: 'Reading your bill with AI…', billNotCfe: "That doesn't look like a CFE bill.", billUnreadable: "It can't be read; try another photo.",
+    billRead: b => `I read your CFE bill (AI): tariff ${b.tariff_printed || '?'}${b.period[0] ? `, ${b.period[0]} to ${b.period[1] || '?'}` : ''}${b.kwh ? `, ${Math.round(b.kwh).toLocaleString('en-US')} kWh` : ''}${b.amount_mxn ? `, total $${Math.round(b.amount_mxn).toLocaleString('en-US')}` : ''}. Check it matches.`,
+    billOther: t => `Your bill says tariff ${t}: Qaudal only models 9-N and 9-CU, so I left it as "Don't know".`,
+    billFilled: t => `I put your tariff ${t} in the form.`,
     gpsAsk: 'Asking for your location…', gpsErr: 'Couldn\'t read your location; tap your field on the map.', micOn: 'Listening…' },
 };
 Object.keys(FARM_TXT).forEach(k => Object.assign(TXT[k], FARM_TXT[k]));
@@ -968,6 +979,30 @@ async function runAction(a) {
   }
   else if (a.type === 'delete') { renderOwner(); if (!$('#delFarmBtn').hidden) $('#delFarmBtn').click(); }
 }
+// CFE bill photo → tariff (Gemini vision on the server; the image is not stored).
+async function readBill(file, fromChat) {
+  const t = L(), status = m => { $('#afBill').textContent = m; };
+  if (fromChat) { S.chat.push({ role: 'assistant', text: t.billReading }); renderChat(); } else status(t.billReading);
+  let msg;
+  try {
+    const r = await fetch('/api/bill', { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+    const b = await r.json();
+    if (!r.ok) throw new Error(b.detail);
+    if (!b.is_cfe_bill) msg = t.billNotCfe;
+    else if (!b.legible && !b.tariff_printed) msg = t.billUnreadable;
+    else {
+      msg = t.billRead(b);
+      if (b.cfe_tariff) {
+        if ($('#farmModal').hidden) $('#addFarmBtn').click();
+        $('#afTariff').value = b.cfe_tariff; msg += ' ' + t.billFilled(b.cfe_tariff === '9CU' ? '9-CU' : '9-N');
+      } else if (b.tariff_printed) msg += ' ' + t.billOther(b.tariff_printed);
+    }
+  } catch (e) { msg = t.chatErr + e.message; }
+  if (fromChat) { S.chat[S.chat.length - 1] = { role: 'assistant', text: msg, tools: [{ tool: 'read_bill' }] }; renderChat(); }
+  status(msg);
+}
+$$('input[data-bill]').forEach(inp => inp.onchange = () => { const f = inp.files[0]; inp.value = ''; if (f) readBill(f, !!inp.closest('#chatForm')); });
+
 // Voice input: the browser's own speech recognition (Chrome, Edge, Safari); Mexican Spanish by default.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) {

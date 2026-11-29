@@ -12,6 +12,7 @@
 | Layer | What it does | Real or assumed |
 |---|---|---|
 | **AI agent (Google Gemini, tool calling)** | Understands the farmer by text or voice (es-MX); answers only with numbers from the planner; **drives the app** (registers a farm by conversation, opens any day or what-if, switches farm or language). | Every number comes from a tool call. The parcel point comes from the farmer's map tap or GPS, never from the model. |
+| **AI vision on the CFE bill (Gemini)** | The farmer photographs the electricity bill (📷 in the chat or on the form); the model reads the printed tariff, period, kWh and total, and fills the tariff, replacing the "assumed 9-N". | Read from the farmer's own bill; shown back for checking. The image isn't stored; name, address and service number are not extracted. |
 | **Satellite perception (Sentinel-2 L2A)** | Measures canopy greenness (NDVI) on the parcel and turns it into today's crop water coefficient (Allen & Pereira 2009). | Live from Microsoft Planetary Computer. If no crop is visible, the plan falls back to FAO-56 and says so. |
 | **Optimization** | Chooses the pumping hours that meet the crop need inside the quota at minimum cost. One well: provably optimal. Many wells sharing a quota and interfering (Theis): exact MILP, with SA, SB and QAOA benchmarked. | Measured result: the exact solver proves the optimum at every size tested, so that's what ships. The quantum lane is kept as an honest benchmark (see *AWS Braket* below), not as the product. |
 

@@ -32,7 +32,7 @@ def _load_dotenv(path: Path) -> None:
 _load_dotenv(ROOT / ".env")
 
 from . import qubo_solver as qs  # noqa: E402
-from .assistant import ChatError, chat as assistant_chat  # noqa: E402
+from .assistant import ChatError, chat as assistant_chat, read_bill  # noqa: E402
 from .benchmarks import BENCH_FILE, compare, run_benchmark, trained_angles  # noqa: E402
 from .data_pipeline import MAX_FUTURE_DAYS, get_live_data, today  # noqa: E402
 from .dispatch import build_block_dispatch, build_dispatch  # noqa: E402
@@ -181,6 +181,17 @@ def chat(req: ChatIn, request: Request):
     try:
         return assistant_chat([m.model_dump() for m in req.messages], _farm(req.farm_id), req.lang, _client_ip(request),
                               req.ui.model_dump() if req.ui else {})
+    except ChatError as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.post("/api/bill")
+async def bill(request: Request):
+    """CFE bill photo/PDF (raw body, Content-Type = the file's type) → tariff, period, kWh, amount. Not stored."""
+    data = await request.body()
+    mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    try:
+        return read_bill(data, mime, _client_ip(request))
     except ChatError as e:
         raise HTTPException(e.status, str(e))
 

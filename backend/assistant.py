@@ -415,7 +415,7 @@ def chat(messages: list[dict], farm_id: str | None, lang: str, client_ip: str, u
                 for m in messages[-MAX_HISTORY:]]
     body = {"systemInstruction": {"parts": [{"text": _system(lang, load_profile(farm_id)["farm_name"], ui)}]},
             "contents": contents, "tools": TOOLS,
-            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2048}}
+            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 4096}}
     used, ctx = [], {"ui": ui or {}, "actions": [], "ip": client_ip}
     for _ in range(MAX_TOOL_ROUNDS):
         resp = _post(model, body)
@@ -437,3 +437,51 @@ def chat(messages: list[dict], farm_id: str | None, lang: str, client_ip: str, u
         body["contents"].append({"role": "user", "parts": results})
     return {"reply": "La consulta se complicó demasiado. ¿Puedes hacer la pregunta más concreta?", "tools": used, "model": model,
             "actions": ctx["actions"]}
+
+
+# ---------------------------------------------------------------- CFE bill reader (Gemini vision)
+
+BILL_MIME = {"image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"}
+BILL_MAX_BYTES = 6_000_000
+BILL_SCHEMA = {"type": "object", "properties": {
+    "es_recibo_cfe": {"type": "boolean", "description": "true solo si es un recibo de luz de CFE"},
+    "tarifa": {"type": "string", "description": "la tarifa impresa tal cual, ej. '9-CU', '9-N', '9M', 'PDBT'; vacío si no se lee"},
+    "periodo_inicio": {"type": "string", "description": "YYYY-MM-DD o vacío"},
+    "periodo_fin": {"type": "string", "description": "YYYY-MM-DD o vacío"},
+    "kwh_periodo": {"type": "number", "description": "energía consumida en el periodo, kWh; 0 si no se lee"},
+    "importe_mxn": {"type": "number", "description": "total a pagar, MXN; 0 si no se lee"},
+    "legible": {"type": "boolean"}},
+    "required": ["es_recibo_cfe", "tarifa", "legible"]}
+
+
+def read_bill(data: bytes, mime: str, client_ip: str) -> dict:
+    """Read a CFE electricity bill photo/PDF with Gemini vision. Nothing is stored; personal data (name,
+    address, service number) is not requested from the model and is not returned."""
+    import base64
+    if mime not in BILL_MIME:
+        raise ChatError(400, "Manda una foto (JPG, PNG, HEIC) o el PDF del recibo.")
+    if len(data) > BILL_MAX_BYTES:
+        raise ChatError(400, "La imagen es muy pesada (máximo 6 MB).")
+    _check_limits(client_ip)
+    prompt = ("Lee este recibo de luz de CFE (México). Extrae solo: la tarifa impresa, el periodo facturado, "
+              "los kWh consumidos en el periodo y el total a pagar. Copia lo que está impreso; si algo no se lee, "
+              "déjalo vacío o en 0. No inventes. No extraigas nombre, dirección ni número de servicio.")
+    body = {"contents": [{"role": "user", "parts": [
+                {"inlineData": {"mimeType": mime, "data": base64.b64encode(data).decode()}}, {"text": prompt}]}],
+            "generationConfig": {"temperature": 0, "responseMimeType": "application/json",
+                                 "responseSchema": BILL_SCHEMA, "maxOutputTokens": 8192}}
+    model = _model()
+    resp = _post(model, body)
+    parts = ((resp.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+    try:
+        out = json.loads("".join(p.get("text", "") for p in parts if not p.get("thought")))
+    except ValueError:
+        raise ChatError(502, "No pude leer el recibo. Intenta con una foto más clara.")
+    raw = re.sub(r"[^0-9A-Za-z-]", "", str(out.get("tarifa", ""))).upper()
+    norm = raw.replace("-", "")
+    tariff = "9CU" if norm == "9CU" else "9N" if norm == "9N" else None
+    return {"is_cfe_bill": bool(out.get("es_recibo_cfe")), "legible": bool(out.get("legible")),
+            "tariff_printed": raw[:12] or None, "cfe_tariff": tariff,
+            "period": [out.get("periodo_inicio") or None, out.get("periodo_fin") or None],
+            "kwh": (out.get("kwh_periodo") or None), "amount_mxn": (out.get("importe_mxn") or None),
+            "model": model, "source": "Lectura del recibo con IA (Gemini); revisa que coincida con tu recibo."}

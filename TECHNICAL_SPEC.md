@@ -349,6 +349,11 @@ Dates must be today or in the past. Validation is done by Pydantic: `cap_pct` 20
 
 The model never supplies the parcel coordinates. Tool rounds per message: 6.
 
+**Bill reader (`POST /api/bill`, `assistant.read_bill`).** Raw body is a JPG, PNG, WebP, HEIC or PDF (≤ 6 MB). Gemini
+reads it with a JSON response schema: is it a CFE bill, the printed tariff, period, kWh and total. 9-N and 9-CU map
+to `cfe_tariff`; other tariffs are reported but not modeled. Nothing is stored, personal fields aren't requested,
+and calls share the assistant's rate limits.
+
 - **Dates:** any past day (archive) up to 6 days ahead (forecast).
 - **Grounding:** the system prompt forbids numbers not returned by a tool and asks for WhatsApp-length
   answers, with times in plain Spanish.
