@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Version** | Model `v6-lagunera-hydraulics` · bilingual, data-driven front end · branch `acuifero-app` |
+| **Version** | Model `v6-lagunera-hydraulics` · Gemini agent (chat, voice, UI control, bill reading) · farm registry · branch `acuifero-app` |
 | **Name** | Qaudal (early builds were called "Acuífero"; some infrastructure names keep it: systemd service and user `acuifero`, `/opt/acuifero`, security group `acuifero-web`, key `acuifero-key`, branch `acuifero-app`) |
 | **Status** | Hackathon prototype, deployed at https://54-204-133-101.sslip.io |
-| **Stack** | Python 3.12 · FastAPI · NumPy/SciPy (HiGHS) · Amazon Braket SDK · single-file HTML/Tailwind/Chart.js/Leaflet front end · EC2 + Caddy |
-| **Code size** | ~2,450 lines: 8 backend modules, 1 front-end file, 1 deploy script |
+| **Stack** | Python 3.12 · FastAPI · NumPy/SciPy (HiGHS) · Google Gemini API (REST, function calling, vision) · Microsoft Planetary Computer (Sentinel-2) · Amazon Braket SDK · single-file HTML/Tailwind/Chart.js/Leaflet front end · EC2 + Caddy |
+| **Code size** | ~4,050 lines: 9 backend modules, 1 front-end file, 1 deploy script |
 
 ---
 
@@ -19,20 +19,36 @@ Qaudal tells a farm when to run its well pumps each day. It has three goals:
 3. **Pay as little as possible for electricity.** Pumping goes into the hours with the cheapest CFE tariff or CENACE wholesale price.
 
 It produces three outputs:
-- an hourly pump schedule;
+- an hourly pump schedule (or tonight's, once today's window has passed);
 - a Spanish WhatsApp/SMS message for the field operator;
 - a CSV log for quota-compliance records.
+
+**Where the intelligence (SI) is.** Hackathon theme: *SI for the real world, in the field, with no hardware
+of our own.*
+
+| Layer | Module | Role |
+|---|---|---|
+| **AI agent** | `assistant.py` | Google Gemini with function calling. It understands the farmer by text or voice, answers only with numbers from the planner's tools, and **drives the app** (registers a farm by conversation, opens any day or what-if, switches farm or language, starts a delete). Sections 7b and 10. |
+| **AI vision** | `assistant.read_bill` | Reads a photo or PDF of the farmer's CFE bill (printed tariff, period, kWh, total) to set the farm's tariff. |
+| **Satellite perception** | `satellite.py` | Sentinel-2 NDVI on the parcel → canopy cover → today's crop coefficient (section 7c). |
+| **Optimization** | `plan.py`, `qubo_solver.py` | Exact hourly plan for one well; QUBO/MILP with benchmarked heuristics and QAOA for several wells sharing a quota. |
+
+The agent never invents numbers or coordinates: plan figures come from tool calls, and the parcel point comes
+from the farmer's map tap or phone GPS.
 
 The demo farm is a **real, published pecan orchard**. For farms with several wells sharing one quota, the
 problem becomes combinatorial. The project formulates that case as a **QUBO** and solves it with an exact
 solver, two heuristics (one of them quantum-inspired) and QAOA on Amazon Braket, with a router choosing
-which result ships.
+which result ships. **Measured result:** with real aquifer hydraulics, the exact MILP proves the optimum at
+every size tested, so it is what ships. The quantum lane is kept as an honest benchmark, not as the product
+(section 13).
 
 ### Out of scope (prototype)
 - Actually sending WhatsApp/SMS messages. The text is generated; sending needs the WhatsApp Business API.
 - Controlling pumps (SCADA/MQTT).
 - Loading the farm's legal concession volume from CONAGUA's REPDA registry. Section 9 explains why.
-- User accounts, multiple farms per deployment, or a UI to enter farm data. See section 8 for testing with other data.
+- User accounts. Farms are added from the UI or by talking to the agent (section 7b). Each farm has an owner token
+  for deletion, but there are no logins and farms can't be edited after creation.
 
 ---
 
@@ -49,6 +65,9 @@ flowchart LR
     AWSP[AWS Price List<br/>Braket SV1]
     SG[ISRIC SoilGrids]
     OSM[OpenStreetMap Overpass]
+    PC[Planetary Computer<br/>Sentinel-2 L2A]
+    GEO[Open-Meteo geocoding]
+    GEM[Google Gemini<br/>tools + vision]
   end
   subgraph Backend [FastAPI backend]
     DP[data_pipeline.py<br/>fetch · cache · fallback]
@@ -57,9 +76,11 @@ flowchart LR
     QS[qubo_solver.py<br/>QUBO · MILP · SA · SB · QAOA · router]
     BM[benchmarks.py<br/>farm & district benchmarks]
     DIS[dispatch.py<br/>WhatsApp text]
+    SAT[satellite.py<br/>NDVI → Kc]
+    AS[assistant.py<br/>agent · bill reader]
     API[main.py<br/>REST API]
   end
-  FE[frontend/index.html<br/>Plan · Simulate · Engine]
+  FE[frontend/index.html<br/>Hoy · ¿Y si…? · Detalles · chat]
   BR[Amazon Braket<br/>LocalSimulator / SV1]
 
   OM & CEN & CFE & CON & FX & AWSP --> DP
@@ -69,13 +90,21 @@ flowchart LR
   PLAN --> DIS
   QS <--> BR
   QS --> BM
-  PLAN & QS & BM & DIS --> API --> FE
+  PC --> SAT --> PLAN
+  GEO & GEM <--> AS
+  PLAN --> AS
+  FARM --> AS
+  PLAN & QS & BM & DIS & AS --> API --> FE
+  FE -- "UI state + actions" --> API
 ```
 
 **Request flow for the daily plan** (`POST /api/plan`):
-1. `get_live_data(day)` gathers weather at the block, CENACE prices, the CFE tariff, aquifer balances, the
-   exchange rate and frost dates. Today's data comes from live APIs; past days come from archives.
-2. `plan_block()` computes Kc, crop need, the quota, and the cheapest pumping hours.
+1. `get_live_data(day, farm_id)` gathers weather at the farm, CENACE prices, the CFE tariff, aquifer balances,
+   the exchange rate and frost dates. Today's data comes from live APIs; past days from archives; up to 6 days
+   ahead from the forecast.
+2. `plan_block()` computes Kc (satellite when the crop is visible, else FAO-56), crop need, the quota, the
+   farm's tariff (9-N, 9-CU or CENACE) and the cheapest pumping hours. The comparison timer uses the farm's own
+   start hour if registered.
 3. `build_block_dispatch()` writes the Spanish message for the field operator.
 4. The JSON response is rendered by the front end.
 
@@ -91,6 +120,8 @@ backend/
   qubo_solver.py     multi-well QUBO model, Theis interference, solvers, router, QAOA/Braket
   benchmarks.py      farm-scale and district-scale benchmarks, SV1 result cache, CLI
   dispatch.py        Spanish WhatsApp/SMS message builders
+  satellite.py       Sentinel-2 NDVI on the parcel → canopy cover → crop coefficient
+  assistant.py       Gemini agent: grounded tools, UI-control tools, CFE bill reader, usage limits
   main.py            FastAPI app and REST endpoints
   certs/             CFE's intermediate CA certificate (CFE omits it from its TLS chain)
 data/
@@ -100,11 +131,13 @@ data/
   farm_fields_demo.json    its generated fields
 frontend/index.html        single-page dashboard (served by FastAPI at /)
 results/
-  benchmark.json           last benchmark (read by the Engine tab)
+  benchmark.json           last benchmark (read by the *Detalles técnicos* tab)
   sv1_cache.json           AWS Braket SV1 results (tagged with model version)
   cache/                   runtime cache of source data (git-ignored)
+  farms/<id>/              farms registered from the app (git-ignored)
 deploy/redeploy.sh         pushes code + source caches to the EC2 server and restarts it
 README.md · PLAN.md · TECHNICAL_SPEC.md · requirements.txt
+.env                       GEMINI_API_KEY and limits (git-ignored; copied to the server with mode 600)
 ```
 
 ---
@@ -122,8 +155,11 @@ README.md · PLAN.md · TECHNICAL_SPEC.md · requirements.txt
 | CONAGUA SIGAGIS | `Acuiferos_DMA_17092020/MapServer/0/query` | aquifer recharge, committed volume, availability (DMA 2020) | live | live | 24 h |
 | Frankfurter (ECB) | `api.frankfurter.dev/v1/{latest\|date}` | USD→MXN | live | archive | 12 h / permanent |
 | AWS Price List | `pricing:GetProducts` (AmazonBraket, us-east-1) | SV1 USD/minute (needs AWS credentials) | live | live | 7 days |
+| Microsoft Planetary Computer | `…/api/stac/v1/search`, `…/api/data/v1/item/statistics` | Sentinel-2 L2A scenes and mean NDVI over the parcel | latest clear scene | scene nearest the date | per request |
+| Open-Meteo geocoding | `geocoding-api.open-meteo.com/v1/search` | Mexican settlement centers (GeoNames), used only to center the map | live | — | none |
+| Google Gemini | `generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | the agent's replies and tool calls; CFE bill reading | live | — | none |
 
-**Source status.** Every payload carries a `source` field, shown in the Engine tab's Data sources panel:
+**Source status.** Every payload carries a `source` field, shown in the *Detalles técnicos* tab's Data sources panel:
 - `live`: fetched now.
 - `cache`: fetched live within the cache time limit.
 - `archive`: historical record.
@@ -282,7 +318,7 @@ exactly, not through the penalty.
   2025-07-15 with a 60 % quota. The exact solver runs twice, with the router's 2 s budget and with 10 s
   for reference. SB, SA and greedy run once each.
 - **Quantum lane:** circuit depth, two-qubit gate count and statevector memory per size.
-- **Output:** `results/benchmark.json`, which the Engine tab reads.
+- **Output:** `results/benchmark.json`, which the *Detalles técnicos* tab reads.
 
 ---
 
@@ -291,14 +327,20 @@ exactly, not through the penalty.
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
 | GET | `/` | — | the dashboard |
-| GET | `/api/config` | — | `{allow_billed}` |
-| GET | `/api/live-data` | `?date=YYYY-MM-DD` (optional) | all source data for the date, with status per feed |
-| POST | `/api/plan` | `{date?, cap_pct=100, et0_mult=1.0, pricing="cfe9n"\|"cenace"}` | single-block plan: agronomy, hourly optimized and fixed schedules, savings, quota/well flags, dispatch text |
+| GET | `/api/config` | — | `{allow_billed, assistant, max_future_days}` |
+| GET | `/api/farms` | — | registered farms |
+| POST | `/api/farms` | farm spec (section 7b) | the new farm and a one-time `owner_token` |
+| DELETE | `/api/farms/{id}` | header `X-Owner-Token` | `{deleted}`; 403 without the right token |
+| GET | `/api/live-data` | `?date=YYYY-MM-DD&farm_id=` (optional) | all source data for the date, with status per feed |
+| POST | `/api/plan` | `{farm_id?, date?, cap_pct=100, et0_mult=1.0, pricing?: "cfe9n"\|"cfe9cu"\|"cenace", baseline_start_h?}` | single-block plan: agronomy, hourly optimized and fixed schedules, savings, quota/well flags, tariff and baseline origin, dispatch text |
+| POST | `/api/chat` | `{farm_id?, lang, messages, ui?}` | `{reply, tools, actions, model}` (section 7b) |
+| POST | `/api/bill` | raw image/PDF body | tariff, period, kWh, total read from a CFE bill (section 7b) |
 | POST | `/api/optimize` | `{n_qubits: 12\|20\|28\|32, date?, cap_pct, et0_mult, pricing, backend: "off"\|"local"\|"sv1"}` | multi-well comparison of all engines, router decision, QAOA info. A `sv1` request returns a `job_id`. |
 | GET | `/api/jobs/{id}` | — | status and result of an SV1 job |
 | GET | `/api/benchmark` | `?refresh=true` (only with billing allowed) | `results/benchmark.json` |
 
-Dates must be today or in the past. Validation is done by Pydantic: `cap_pct` 20–120, `et0_mult` 0.5–3.0.
+Dates can be any past day or up to 6 days ahead (forecast). Validation is done by Pydantic: `cap_pct` 20–120,
+`et0_mult` 0.5–3.0, `baseline_start_h` 0–23. `/api/optimize` and `/api/benchmark` take the same `farm_id`.
 
 ---
 
@@ -382,7 +424,7 @@ and calls share the assistant's rate limits.
 ## 8. Testing with other data
 
 ### 8.1 Without code changes
-- **Any past date:** use the Simulate tab, or `POST /api/plan {"date": "2024-06-20"}`. Weather, CENACE
+- **Any past date:** use the *¿Y si…?* tab, or `POST /api/plan {"date": "2024-06-20"}`. Weather, CENACE
   prices, the CFE tariff and the exchange rate are fetched from their archives for that date.
 - **What-if scenarios:** quota % (`cap_pct`), heat multiplier on the real ET₀ (`et0_mult`), and price
   source (`pricing`).
@@ -390,6 +432,10 @@ and calls share the assistant's rate limits.
   `python -m backend.benchmarks --date 2024-06-20 --cap 50 --pricing cenace`.
 
 ### 8.2 A different farm
+**From the app (no code, no restart):** *+ Agregar huerta*, or tell the agent "quiero registrar mi huerta".
+Section 7b lists the fields; everything else is derived or fetched for the point.
+
+**As the built-in demo farm (files):**
 1. Edit `data/farm_profile.json`, keeping the schema in section 5:
    - `block` coordinates and size;
    - `crop`, which must be one of the six FAO56 keys;
@@ -406,8 +452,10 @@ over the active files.
 
 ### 8.3 Current limits on "other data"
 - **Crops:** only the six crops in `FAO56`. Adding a crop means adding its FAO-56 Table 11/12 row.
-- **Regions:** CENACE zone and aquifer come from the `SITES` table, so a new region needs one entry.
-  The time zone is fixed at UTC−6 (correct for Chihuahua and Coahuila).
+- **Regions:** farms registered from the app use their own coordinates for weather, soil and satellite. The
+  CENACE zone and aquifer code are optional (validated); without a zone, the CFE tariff is used. The built-in
+  demo farm's zone and aquifer come from the `SITES` table. The time zone is fixed at UTC−6 (correct for
+  Chihuahua and Coahuila).
 - **Farms are added from the UI** (section 7b); the production plan supports one block per farm. The screens adapt to whatever
   farm the profile describes (section 10).
 - **Engine time resolution:** 6-hour windows. The single-block plan is hourly.
@@ -457,6 +505,8 @@ This was checked by swapping in a test farm (Cuauhtémoc, apple, micro-sprinkler
 changed with no front-end edits.
 
 - **Hoy / Today** (for the grower):
+  - Once today's pumping and cheap window are over (America/Chihuahua time), it shows tonight's plan
+    (tomorrow's date, from the forecast).
   - The instruction itself, in large type: *"Prende la bomba a las 12 de la noche · Apágala a las 4:55 de
     la madrugada"*. Times are said the way people say them. It reads "Hoy no riegues" outside the season
     and "Deja la bomba prendida todo el día" when the well can't keep up.
@@ -464,7 +514,10 @@ changed with no front-end edits.
   - **Send by WhatsApp:** a `wa.me` link with the Spanish message ready for the field operator.
   - Three plain questions: *¿Cuánta agua?*, *¿Cuánto me ahorro?*, *¿Me paso de mi cuota?*. The quota is
     labeled as an example until REPDA is loaded.
-  - *¿Por qué este plan?*: up to five sentences in everyday words.
+  - *¿Por qué este plan?*: up to five sentences in everyday words, including any assumption (tariff not
+    registered, start hour not registered) and the flat-tariff case (9-CU: "$0 by moving hours").
+  - **🧠 Cómo lo decidió Qaudal:** the inputs behind the plan (weather type, satellite scene date or FAO-56,
+    prices, exact optimizer) and a *Háblale a Qaudal* button.
   - The orchard on satellite imagery.
 - **¿Y si…? / What if…?:** pick a day, cut the water allowance (40–100 %) or add heat (+0–60 %), and see
   the same plain view.
@@ -474,7 +527,15 @@ changed with no front-end edits.
   - farm provenance, including how the well was derived;
   - data-source status;
   - the multi-well engine table, the charts, and the QAOA button;
-  - the CONAGUA CSV log (column names follow the selected language).
+  - the CONAGUA CSV log (column names follow the selected language);
+  - next to the QAOA lane, the measured result: the exact optimizer wins at every size tested.
+- **Farm selector and *+ Agregar huerta*:** a form with a map to tap the parcel, crop, method, hectares,
+  optional well data, CFE tariff (or *📷 Leer de mi recibo de luz*) and pumping start hour. The owner token is
+  kept in `localStorage` (`qaudal.owners`); *Borrar esta huerta* appears only for the owner.
+- **Asistente (💬):** chat panel above everything else, with suggested questions, 🎤 voice input (the browser's
+  speech recognition, es-MX; hidden where unsupported) and 📷 bill upload. Each message sends the screen state;
+  the reply's `actions` are performed in order (`screen`, `scenario`, `farm`, `lang`, `form` with GPS,
+  `farm_created`, `delete`).
 
 ## 11. Deployment
 
@@ -533,7 +594,7 @@ The saving tops out at about $449/day: 8 night hours × $0.37/kWh price differen
 ### Multi-well benchmark (2025-07-15, 60 % quota)
 
 - **Exact MILP:** proves the optimum at every size, up to 250 wells in 0.9 s.
-- **8-well instance on the Engine tab** (28 Nov 2026, full quota): SB costs 7.3 % more and SA 9.1 % more
+- **8-well instance on the *Detalles técnicos* tab** (28 Nov 2026, full quota): SB costs 7.3 % more and SA 9.1 % more
   than the optimum for the same water. Rule-based greedy happened to be optimal.
 - **Benchmark (60 % quota):**
   - QAOA reaches 1.000 of the optimum at 12 qubits and 0.994–0.996 at 20 (it varies slightly between runs).
@@ -555,11 +616,13 @@ The saving tops out at about $449/day: 8 night hours × $0.37/kWh price differen
 2. **Real pump data:** replace the derived flow and power with the farm's pump test, which removes the 20 h
    and 10 m conventions.
 3. **Aquifer hydraulics:** confirm DR_0523's transmissivity units with CONAGUA or a pumping-test study.
-4. **Farm input UI:** a form or file upload for farm profiles, and support for several blocks with sector
-   valves.
+4. **Farms:** editing a registered farm (including updating the tariff from a later bill), user accounts, and
+   several blocks per farm with sector valves.
 5. **Engine time resolution:** hourly windows for multi-well instances (24 variables per well).
 6. **Delivery:** WhatsApp Business API sending; webhook/MQTT output for pump controllers.
-7. **Blocked sources from the cloud:** a scheduled job, run from a non-datacentre network, that refreshes
+7. **Agent:** WhatsApp as the channel (the same tools behind the WhatsApp Business API), and a stricter "is this a
+   CFE bill?" check (a clearly labeled test image was accepted).
+8. **Blocked sources from the cloud:** a scheduled job, run from a non-datacentre network, that refreshes
    the CFE and CONAGUA caches.
 
 ---
