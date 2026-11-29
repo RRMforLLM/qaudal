@@ -1,4 +1,4 @@
-"""Acuífero assistant: a Spanish/English chat for growers and field operators, powered by Google Gemini.
+"""Qaudal assistant: a Spanish/English chat for growers and field operators, powered by Google Gemini.
 
 The model never invents numbers: every plan, saving, time or water figure comes from tools that call the same
 code as the dashboard (backend.plan.plan_block on live or archived data). The model's job is to understand the
@@ -7,8 +7,9 @@ question, pick the right tool call (which day, what-if quota or heat) and explai
 Configuration (environment, or a git-ignored .env file in the project root):
   GEMINI_API_KEY             required
   GEMINI_MODEL               optional; default = newest stable "flash" model listed for the key
-  ACUIFERO_CHAT_DAILY_CAP    messages per day for the whole deployment (default 400)
-  ACUIFERO_CHAT_HOURLY_PER_IP messages per hour per client address (default 20)
+  QAUDAL_CHAT_DAILY_CAP      messages per day for the whole deployment (default 400)
+  QAUDAL_CHAT_HOURLY_PER_IP  messages per hour per client address (default 20)
+  (the older ACUIFERO_* names are still read)
 """
 from __future__ import annotations
 
@@ -42,8 +43,8 @@ _day_count = {"day": None, "n": 0}
 
 
 def _check_limits(ip: str) -> None:
-    daily = int(os.environ.get("ACUIFERO_CHAT_DAILY_CAP", "400"))
-    hourly = int(os.environ.get("ACUIFERO_CHAT_HOURLY_PER_IP", "20"))
+    daily = int(os.environ.get("QAUDAL_CHAT_DAILY_CAP", os.environ.get("ACUIFERO_CHAT_DAILY_CAP", "400")))
+    hourly = int(os.environ.get("QAUDAL_CHAT_HOURLY_PER_IP", os.environ.get("ACUIFERO_CHAT_HOURLY_PER_IP", "20")))
     now = time.time()
     with _lock:
         today = date.today().isoformat()
@@ -213,7 +214,7 @@ def _run_tool(farm_id, name, args) -> dict:
 def _system(lang: str, farm_name: str) -> str:
     from .data_pipeline import today
     t = today()
-    return f"""Eres "Acuífero", el asistente de riego de la huerta "{farm_name}". Hablas con el productor o con el regador.
+    return f"""Eres "Qaudal", el asistente de riego de la huerta "{farm_name}". Hablas con el productor o con el regador.
 Hoy es {t.isoformat()} ({['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][t.weekday()]}). Mañana es {(t + timedelta(days=1)).isoformat()}.
 
 Reglas:

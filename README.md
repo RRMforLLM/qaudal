@@ -1,4 +1,4 @@
-# Acuífero — pump planning for pecan orchards on overexploited aquifers
+# Qaudal — pump planning for pecan orchards on overexploited aquifers
 
 Plans when a farm's wells should pump so the crop gets the water it needs, inside the CONAGUA
 quota, at the lowest electricity cost (CFE Tarifa 9-N is half price from 00:00 to 08:00).
@@ -55,13 +55,13 @@ picks the contact); automatic sending would need the WhatsApp Business API.
   Soil comes from SoilGrids at the point. The farm is live immediately, with no restart or deploy, and is
   stored in `results/farms/<id>/`. Weather, soil and frost dates follow the farm's coordinates. The CFE
   tariff is national; a CENACE zone and an aquifer code are optional and validated.
-- **Ask Acuífero** (💬): a Spanish/English chat for the grower or field operator, powered by **Google
+- **Ask Qaudal** (💬): a Spanish/English chat for the grower or field operator, powered by **Google
   Gemini** with tool calling (`backend/assistant.py`). The model never invents numbers. It calls the same
   planner as the dashboard (`get_plan`, `get_farm`, `get_data_sources`) for any day from the past up to
   6 days ahead (forecast), including what-ifs.
   - **Setup:** put `GEMINI_API_KEY=...` in a git-ignored `.env`. Optional: `GEMINI_MODEL`; by default the
     newest stable "flash" model available to the key is used.
-  - **Public limits:** `ACUIFERO_CHAT_HOURLY_PER_IP` (20) and `ACUIFERO_CHAT_DAILY_CAP` (400).
+  - **Public limits:** `QAUDAL_CHAT_HOURLY_PER_IP` (20) and `QAUDAL_CHAT_DAILY_CAP` (400).
   - **Deploy:** `deploy/redeploy.sh` copies `.env` to the server with mode 600.
 
 ## Satellite crop monitoring
@@ -107,7 +107,7 @@ month (instance ~$15.2, public IPv4 ~$3.65, 12 GB gp3 ~$0.96).
 - **Redeploy after changes:** `./deploy/redeploy.sh`. This needs `~/.ssh/acuifero-key.pem`, and SSH only
   accepts the IP it was deployed from; update security group `acuifero-web` if yours changes.
 - **No AWS credentials on the server.** Billed actions (Braket SV1/QPU, benchmark re-runs) are off
-  (`ACUIFERO_ALLOW_BILLED=0`), and the SV1 price uses its labeled fallback.
+  (`QAUDAL_ALLOW_BILLED=0`; the older `ACUIFERO_*` names still work), and the SV1 price uses its labeled fallback.
 - **CFE and CONAGUA block AWS addresses** (HTTP 403 bot protection). The redeploy script ships the last
   values fetched from a normal connection. They show as "cached" for 24 h, then "stale" with the fetch
   time. CENACE, Open-Meteo and Frankfurter work live from AWS.

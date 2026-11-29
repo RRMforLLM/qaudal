@@ -112,7 +112,7 @@ SITE_BBOX = {"delicias": (28.10, -105.60, 28.24, -105.35), "meoqui": (28.24, -10
 CROP_LANDUSE = {"Nogal": "orchard", "Manzana": "orchard"}  # everything else: farmland
 OVERPASS_MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 SOILGRIDS = "https://rest.isric.org/soilgrids/v2.0/properties/query"
-UA = {"User-Agent": "acuifero-hackathon-demo (irrigation planning prototype)"}
+UA = {"User-Agent": "qaudal-hackathon-demo (irrigation planning prototype)"}
 
 
 def _area_ha(coords: list[tuple[float, float]]) -> float:

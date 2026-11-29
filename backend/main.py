@@ -43,9 +43,9 @@ from .plan import plan_block  # noqa: E402
 FRONTEND = ROOT / "frontend" / "index.html"
 
 # Billed or CPU-heavy actions (AWS Braket SV1/QPU runs, benchmark re-runs) are off unless explicitly enabled.
-ALLOW_BILLED = os.environ.get("ACUIFERO_ALLOW_BILLED", "0") == "1"
+ALLOW_BILLED = os.environ.get("QAUDAL_ALLOW_BILLED", os.environ.get("ACUIFERO_ALLOW_BILLED", "0")) == "1"
 
-app = FastAPI(title="Acuífero — pump planning, farm registry and assistant")
+app = FastAPI(title="Qaudal — pump planning, farm registry and assistant")
 _jobs: dict[str, dict] = {}
 _lock = threading.Lock()
 _farm_creations: dict[str, deque] = defaultdict(deque)

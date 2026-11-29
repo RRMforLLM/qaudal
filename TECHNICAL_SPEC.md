@@ -1,8 +1,9 @@
-# Acuífero — Technical Specification
+# Qaudal — Technical Specification
 
 | | |
 |---|---|
 | **Version** | Model `v6-lagunera-hydraulics` · bilingual, data-driven front end · branch `acuifero-app` |
+| **Name** | Qaudal (early builds were called "Acuífero"; some infrastructure names keep it: systemd service and user `acuifero`, `/opt/acuifero`, security group `acuifero-web`, key `acuifero-key`, branch `acuifero-app`) |
 | **Status** | Hackathon prototype, deployed at https://54-204-133-101.sslip.io |
 | **Stack** | Python 3.12 · FastAPI · NumPy/SciPy (HiGHS) · Amazon Braket SDK · single-file HTML/Tailwind/Chart.js/Leaflet front end · EC2 + Caddy |
 | **Code size** | ~2,450 lines: 8 backend modules, 1 front-end file, 1 deploy script |
@@ -11,7 +12,7 @@
 
 ## 1. Purpose and scope
 
-Acuífero tells a farm when to run its well pumps each day. It has three goals:
+Qaudal tells a farm when to run its well pumps each day. It has three goals:
 
 1. **Deliver the crop's water need**: FAO-56 crop evapotranspiration for that day and place.
 2. **Stay within the CONAGUA extraction quota.** If the quota is smaller than the need, deliver the quota.
@@ -454,7 +455,7 @@ changed with no front-end edits.
 | Processes | systemd `acuifero` (uvicorn on 127.0.0.1:8000, user `acuifero`) + systemd `caddy` (ports 80/443) |
 | Python | uv-managed 3.12 virtualenv in `/opt/acuifero/.venv` |
 | Network | Security group `acuifero-web`: 80/443 public, 22 from the owner's IP only |
-| Credentials | **None on the server.** The `claude` IAM user can't create roles, and billed actions are disabled (`ACUIFERO_ALLOW_BILLED=0`). |
+| Credentials | **None on the server.** The `claude` IAM user can't create roles, and billed actions are disabled (`QAUDAL_ALLOW_BILLED=0`). |
 | Blocked sources | CFE and CONAGUA return HTTP 403 to AWS addresses. `redeploy.sh` ships the last values fetched from a normal connection; they show as `cache` for 24 h, then `stale`. |
 | Update | `./deploy/redeploy.sh` (tar → scp → install requirements → restart) |
 | Cost | about $19.5/month (instance $15.2, IPv4 $3.65, 12 GB gp3 $0.96) |
@@ -463,7 +464,7 @@ changed with no front-end edits.
 ### Configuration
 | Variable | Default | Effect |
 |---|---|---|
-| `ACUIFERO_ALLOW_BILLED` | `0` | `1` enables SV1/QPU runs and benchmark refresh through the API |
+| `QAUDAL_ALLOW_BILLED` (or legacy `ACUIFERO_ALLOW_BILLED`) | `0` | `1` enables SV1/QPU runs and benchmark refresh through the API |
 | `AWS_PROFILE` | — | AWS credentials for SV1 and the Price List API (local use) |
 | `BRAKET_QPU_ARN` | Rigetti Cepheus-1-36Q (us-west-1) | target for `--qpu` |
 

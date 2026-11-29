@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Acuífero — ¿cuándo prendo la bomba?</title>
+<title>Qaudal — ¿cuándo prendo la bomba?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -66,7 +66,7 @@
     <div class="flex items-center gap-3 min-w-0">
       <svg class="shrink-0" width="40" height="40" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2f7d4f"/><path d="M17 7c4 5 7 8.6 7 12.2A7 7 0 0 1 10 19.2C10 15.6 13 12 17 7z" fill="#fff"/></svg>
       <div class="min-w-0">
-        <div class="font-extrabold text-lg leading-tight">Acuífero</div>
+        <div class="font-extrabold text-lg leading-tight">Qaudal</div>
         <div class="text-sm muted" id="farmLine"></div>
       </div>
     </div>
@@ -373,7 +373,7 @@ function applyLang() {
   if (S.plan) { $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name); renderView($('#viewToday'), S.plan, { map: true }); }
   if (S.wplan) renderView($('#viewWhatIf'), S.wplan, { replay: S.wplan.date !== S.today });
   if (!$('#tab-tech').hidden) renderTech();
-  document.title = S.lang === 'es' ? 'Acuífero — ¿cuándo prendo la bomba?' : 'Acuífero — when do I turn the pump on?';
+  document.title = S.lang === 'es' ? 'Qaudal — ¿cuándo prendo la bomba?' : 'Qaudal — when do I turn the pump on?';
 }
 $$('.lang button').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; applyLang(); });
 $$('.tab').forEach(b => b.onclick = () => {
@@ -744,7 +744,7 @@ const FARM_TXT = {
     cropNames: { Nogal: 'Nogal', Manzana: 'Manzano', Alfalfa: 'Alfalfa', Chile: 'Chile', 'Algodón': 'Algodón', Cebolla: 'Cebolla' },
     methodNames: { drip: 'Goteo', surface: 'Gravedad (inundación)', sprinkler: 'Aspersión', microsprinkler: 'Microaspersión' },
     wiTomorrow: 'Mañana (pronóstico)', userFarm: 'registrada por el productor',
-    chatOpen: 'Pregúntale a Acuífero', chatTitle: 'Acuífero · asistente de riego', chatPh: 'Escribe tu pregunta…',
+    chatOpen: 'Pregúntale a Qaudal', chatTitle: 'Qaudal · asistente de riego', chatPh: 'Escribe tu pregunta…',
     chatHello: f => `¡Hola! Soy el asistente de riego de ${f}. Pregúntame lo que quieras sobre el riego: horarios, agua, ahorro o "¿y si…?".`,
     chatOff: 'El asistente se activa cuando se configure la clave de Gemini en el servidor.', chatThinking: 'Consultando el plan…',
     chatUsed: t => `consulté: ${t}`, chatErr: 'No pude responder: ',
@@ -760,7 +760,7 @@ const FARM_TXT = {
     cropNames: { Nogal: 'Pecan', Manzana: 'Apple', Alfalfa: 'Alfalfa', Chile: 'Chile', 'Algodón': 'Cotton', Cebolla: 'Onion' },
     methodNames: { drip: 'Drip', surface: 'Surface (flood)', sprinkler: 'Sprinkler', microsprinkler: 'Micro-sprinkler' },
     wiTomorrow: 'Tomorrow (forecast)', userFarm: 'registered by the grower',
-    chatOpen: 'Ask Acuífero', chatTitle: 'Acuífero · irrigation assistant', chatPh: 'Type your question…',
+    chatOpen: 'Ask Qaudal', chatTitle: 'Qaudal · irrigation assistant', chatPh: 'Type your question…',
     chatHello: f => `Hi! I'm the irrigation assistant for ${f}. Ask me anything about irrigation: times, water, savings or "what if…?".`,
     chatOff: 'The assistant turns on once the Gemini key is configured on the server.', chatThinking: 'Checking the plan…',
     chatUsed: t => `checked: ${t}`, chatErr: 'I couldn\'t answer: ',
@@ -768,7 +768,7 @@ const FARM_TXT = {
     toolNames: { get_plan: 'the plan', get_farm: 'farm data', get_data_sources: 'data sources' } },
 };
 Object.keys(FARM_TXT).forEach(k => Object.assign(TXT[k], FARM_TXT[k]));
-S.farmId = new URLSearchParams(location.search).get('farm') || localStorage.getItem('acuifero.farm') || null;
+S.farmId = new URLSearchParams(location.search).get('farm') || localStorage.getItem('qaudal.farm') || localStorage.getItem('acuifero.farm') || null;
 S.chat = []; S.cfg = {};
 
 async function loadFarms() {
@@ -779,7 +779,7 @@ async function loadFarms() {
 $('#farmSel').onchange = () => selectFarm($('#farmSel').value);
 async function selectFarm(id) {
   S.farmId = id === 'tierra-blanca' ? null : id;
-  if (S.farmId) localStorage.setItem('acuifero.farm', S.farmId); else localStorage.removeItem('acuifero.farm');
+  localStorage.removeItem('acuifero.farm'); if (S.farmId) localStorage.setItem('qaudal.farm', S.farmId); else localStorage.removeItem('qaudal.farm');
   const u = new URL(location.href); if (S.farmId) u.searchParams.set('farm', S.farmId); else u.searchParams.delete('farm'); history.replaceState(null, '', u);
   S.wplan = null; S.eng = null; S.chat = [];
   $('#viewToday').innerHTML = `<div class="card p-6 muted">${L().loading}</div>`;
