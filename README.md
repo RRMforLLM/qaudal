@@ -55,6 +55,15 @@ picks the contact); automatic sending would need the WhatsApp Business API.
   Soil comes from SoilGrids at the point. The farm is live immediately, with no restart or deploy, and is
   stored in `results/farms/<id>/`. Weather, soil and frost dates follow the farm's coordinates. The CFE
   tariff is national; a CENACE zone and an aquifer code are optional and validated.
+  - **Your tariff and your hours:** the form asks for the farm's CFE tariff (9-N or 9-CU) and the hour it
+    starts pumping today. Savings are measured against that real schedule. Under 9-CU power costs the same
+    at every hour, so the app says plainly that shifting saves $0 and the value is staying within quota.
+    If either is left blank, the plan says what it assumed (9-N; an 8:00 start).
+  - **Delete your farm:** creating a farm returns a one-time owner token (kept in the browser; only its
+    SHA-256 is stored). `DELETE /api/farms/{id}` with `X-Owner-Token` removes it; the demo farm can't be
+    deleted.
+- **Tonight's plan:** once today's pumping and cheap window are over (America/Chihuahua time), *Hoy*
+  shows tomorrow's plan from the forecast, titled "Plan para esta noche".
 - **Ask Qaudal** (💬): a Spanish/English chat for the grower or field operator, powered by **Google
   Gemini** with tool calling (`backend/assistant.py`). The model never invents numbers. It calls the same
   planner as the dashboard (`get_plan`, `get_farm`, `get_data_sources`) for any day from the past up to

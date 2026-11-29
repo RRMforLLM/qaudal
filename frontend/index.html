@@ -84,6 +84,7 @@
     <span class="text-sm font-semibold muted" data-i18n="farmLabel"></span>
     <select id="farmSel" class="pick py-2 font-semibold" style="min-width:220px"></select>
     <button class="btn-2 py-2" id="addFarmBtn" data-i18n="addFarm"></button>
+    <button class="btn-2 py-2" id="delFarmBtn" data-i18n="delFarm" hidden style="color:var(--red)"></button>
   </div>
 
   <!-- ================= HOY ================= -->
@@ -136,7 +137,10 @@ S.today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chihuahua' }).fo
 const TXT = {
   es: {
     tabToday: 'Hoy', tabWhatIf: '¿Y si…?', tabTech: 'Detalles técnicos', loading: 'Calculando el plan de hoy…',
-    planFor: d => `Plan de riego · ${d}`, replayFor: d => `Así hubiera sido el ${d}`,
+    planFor: d => `Plan de riego · ${d}`, replayFor: d => `Así hubiera sido el ${d}`, tonightFor: d => `Plan para esta noche · ${d}`,
+    flatNoSave: p => `con tarifa 9-CU la luz cuesta lo mismo a cualquier hora ($${p}/kWh): mover el bombeo no ahorra luz; el valor está en no pasarte de tu cuota`,
+    whyPriceFlat: p => `Con tarifa 9-CU de CFE la luz cuesta lo mismo a cualquier hora ($${p} por kWh). El plan bombea solo lo que pide el cultivo y te mantiene dentro de tu cuota.`,
+    tariffAssumed: 'No registraste tu tarifa de CFE: suponemos 9-N.', baselineAssumed: 'No registraste a qué hora prendes la bomba: comparamos contra empezar a las 8 de la mañana.',
     turnOn: 'Prende la bomba', turnOff: 'Apágala', at: 'a las', thenAgain: 'Después vuelve a prenderla',
     noWater: 'Hoy no riegues', noWaterWhy: (c, s) => `${cap(c.who)} ${c.pl ? 'están' : 'está'} ${s}. No ${c.pl ? 'necesitan' : 'necesita'} riego hoy.`,
     allDay: 'Deja la bomba prendida todo el día',
@@ -174,7 +178,10 @@ const TXT = {
   },
   en: {
     tabToday: 'Today', tabWhatIf: 'What if…?', tabTech: 'Technical details', loading: 'Working out today\'s plan…',
-    planFor: d => `Irrigation plan · ${d}`, replayFor: d => `What the plan would have been on ${d}`,
+    planFor: d => `Irrigation plan · ${d}`, replayFor: d => `What the plan would have been on ${d}`, tonightFor: d => `Tonight's plan · ${d}`,
+    flatNoSave: p => `on CFE tariff 9-CU power costs the same at any hour ($${p}/kWh): moving pumping saves nothing; the value is staying within your quota`,
+    whyPriceFlat: p => `On CFE tariff 9-CU power costs the same at any hour ($${p} per kWh). The plan pumps only what the crop needs and keeps you within your quota.`,
+    tariffAssumed: 'You didn\'t register your CFE tariff: we assume 9-N.', baselineAssumed: 'You didn\'t register when you start pumping: we compare against starting at 8 AM.',
     turnOn: 'Turn the pump on', turnOff: 'Turn it off', at: 'at', thenAgain: 'Then turn it on again',
     noWater: 'Don\'t irrigate today', noWaterWhy: (c, s) => `${cap(c.who)} ${c.pl ? 'are' : 'is'} ${s}. No water needed today.`,
     allDay: 'Leave the pump on all day',
@@ -246,7 +253,7 @@ const longDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString(L().dateL
 function dayBar(hourly, cheap) {
   const cells = hourly.map((f, h) => `<div class="${cheap.includes(h) ? 'cheap' : ''}">${f > 0 ? `<span class="on" style="width:${100 * f}%"></span>` : ''}</div>`).join('');
   const lab = S.lang === 'es' ? ['12 noche', '6 mañana', '12 día', '6 tarde', '12 noche'] : ['midnight', '6 AM', 'noon', '6 PM', 'midnight'];
-  return `<div class="flex justify-between text-xs font-semibold mb-1"><span style="color:var(--night)">🌙 ${S.lang === 'es' ? 'luz barata' : 'cheap power'}</span><span class="muted">☀️ ${S.lang === 'es' ? 'luz cara' : 'expensive power'}</span></div>
+  return `<div class="flex justify-between text-xs font-semibold mb-1">${cheap.length ? `<span style="color:var(--night)">🌙 ${S.lang === 'es' ? 'luz barata' : 'cheap power'}</span><span class="muted">☀️ ${S.lang === 'es' ? 'luz cara' : 'expensive power'}</span>` : `<span class="muted">${S.lang === 'es' ? 'la luz cuesta igual todo el día' : 'same price all day'}</span>`}</div>
     <div class="day">${cells}</div>
     <div class="flex justify-between text-xs muted mt-1">${lab.map(x => `<span>${x}</span>`).join('')}</div>`;
 }
@@ -257,7 +264,7 @@ function renderView(el, p, opts = {}) {
   const dur = o.pump_hours, hh = Math.floor(dur), mm = Math.round((dur - hh) * 60 / 5) * 5;
   const stageWord = t.stage[a.stage] || a.stage;
   const crop = cropOf(p), ctx = p.context;
-  const title = (opts.replay && !p.is_future) ? t.replayFor(longDate(p.date)) : t.planFor(longDate(p.date));
+  const title = opts.tonight ? t.tonightFor(longDate(p.date)) : (opts.replay && !p.is_future) ? t.replayFor(longDate(p.date)) : t.planFor(longDate(p.date));
 
   // hero instruction
   let hero;
@@ -272,7 +279,7 @@ function renderView(el, p, opts = {}) {
       <div class="text-3xl md:text-5xl font-extrabold leading-tight mt-1">${t.turnOff} <span style="color:var(--green)">${t.at} ${clock(e0)}</span></div>
       ${spans.slice(1).map(([s, e]) => `<div class="text-xl font-bold mt-3">${t.thenAgain} ${t.at} ${clock(s)} → ${clock(e)}</div>`).join('')}`;
   }
-  const subline = dur > 0 ? `<div class="text-base mt-4 font-semibold">${t.pumpFor(hh, String(mm).padStart(2, '0'))} · <span style="color:var(--night)">${t.cheapShare(Math.round(o.night_share * 100))}</span></div>` : '';
+  const subline = dur > 0 ? `<div class="text-base mt-4 font-semibold">${t.pumpFor(hh, String(mm).padStart(2, '0'))}${ctx.cheap_hours.length ? ` · <span style="color:var(--night)">${t.cheapShare(Math.round(o.night_share * 100))}</span>` : ''}</div>` : '';
   const msg = p.dispatch.message_es;
   const wa = `https://wa.me/?text=${encodeURIComponent(msg)}`;
 
@@ -285,7 +292,9 @@ function renderView(el, p, opts = {}) {
 
   // why
   const why = [];
-  if (dur > 0) why.push(p.scenario.pricing === 'cfe9n' ? t.whyPrice(hourRanges(ctx.cheap_hours), ctx.price_low_mxn_kwh.toFixed(2), ctx.price_high_mxn_kwh.toFixed(2)) : t.whyPriceMkt);
+  if (dur > 0) why.push(ctx.flat_tariff ? t.whyPriceFlat(ctx.price_low_mxn_kwh.toFixed(2)) : ctx.tariff === 'cfe9n' ? t.whyPrice(hourRanges(ctx.cheap_hours), ctx.price_low_mxn_kwh.toFixed(2), ctx.price_high_mxn_kwh.toFixed(2)) : t.whyPriceMkt);
+  if (ctx.tariff_source === 'assumed') why.push(t.tariffAssumed);
+  if (dur > 0 && ctx.baseline_source === 'convention' && !ctx.flat_tariff) why.push(t.baselineAssumed);
   if (a.in_season) why.push(t.whyCrop(crop, t.climate(a.et0_mm * p.scenario.et0_mult), a.et0_mm.toFixed(1), stageWord, t.amount(a.etc_mm)));
   const sat = a.satellite;
   if (sat && a.kc_source === 'satellite') why.push(t.whySat(new Date(sat.date + 'T12:00:00').toLocaleDateString(t.dateLocale, { day: 'numeric', month: 'long' }), Math.round(sat.fc * 100)));
@@ -311,7 +320,7 @@ function renderView(el, p, opts = {}) {
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
       ${q(t.qWater, `${n0(deliv)} m³`, waterSub, 'var(--water)')}
-      ${q(t.qSave, dur > 0 ? money(sv.mxn_day) : '$0', dur > 0 ? `${t.saveVs(clock(`${p.scenario.fixed_timer_start_h}:00`))}<br>${t.perMonth(money(sv.mxn_month))}` : t.nothingToSave, 'var(--green)')}
+      ${q(t.qSave, dur > 0 ? money(sv.mxn_day) : '$0', dur > 0 ? (ctx.flat_tariff ? t.flatNoSave(ctx.price_low_mxn_kwh.toFixed(2)) : `${t.saveVs(clock(`${p.scenario.fixed_timer_start_h}:00`))}<br>${t.perMonth(money(sv.mxn_month))}`) : t.nothingToSave, 'var(--green)')}
       ${q(t.qQuota, atEdge ? t.quotaEdge : t.quotaOk, `${t.quotaUse(n0(o.water_m3), n0(p.quota_m3))}<br><span class="faint text-xs">${t.quotaNote}</span>`, atEdge ? 'var(--amber)' : 'var(--green)')}
     </div>
     <div class="grid grid-cols-1 ${opts.map ? 'lg:grid-cols-[1.3fr_1fr]' : ''} gap-4 mt-4">
@@ -348,9 +357,18 @@ async function post(url, body) {
 async function loadToday() {
   const fq = S.farmId ? `?farm_id=${encodeURIComponent(S.farmId)}` : '';
   [S.plan, S.live] = await Promise.all([post('/api/plan', { farm_id: S.farmId }), fetch('/api/live-data' + fq).then(r => r.json())]);
+  // Is today's pumping already over? Then the useful plan is tonight's (tomorrow's date, from the forecast).
+  const nowH = +new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chihuahua', hour: '2-digit', hour12: false }).format(new Date()) % 24;
+  const hrs = S.plan.optimized.hourly, lastPump = hrs.reduce((m, f, h) => f > 0 ? h + 1 : m, 0);
+  const cheapEnd = S.plan.context.cheap_hours.length ? Math.max(...S.plan.context.cheap_hours) + 1 : 0;
+  S.tonight = false;
+  if ((lastPump || cheapEnd) && nowH >= Math.max(lastPump, cheapEnd)) {
+    try { S.plan = await post('/api/plan', { farm_id: S.farmId, date: isoPlus(1) }); S.tonight = true; } catch (e) {}
+  }
   $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name);
-  renderView($('#viewToday'), S.plan, { map: true });
+  renderView($('#viewToday'), S.plan, { map: true, tonight: S.tonight });
   if (!$('#tab-tech').hidden) renderTech();
+  renderOwner();
 }
 function wiScenario() {
   const day = S.wiDay === 'today' ? null : S.wiDay;
@@ -370,7 +388,7 @@ function applyLang() {
   $$('[data-i18n]').forEach(e => { const v = L()[e.dataset.i18n]; if (typeof v === 'string') e.textContent = v; else if (typeof v === 'function' && /wiApril|wiJuly/.test(e.dataset.i18n)) e.textContent = v(PRESET_YEAR); });
   $$('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
   sliders();
-  if (S.plan) { $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name); renderView($('#viewToday'), S.plan, { map: true }); }
+  if (S.plan) { $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name); renderView($('#viewToday'), S.plan, { map: true, tonight: S.tonight }); }
   if (S.wplan) renderView($('#viewWhatIf'), S.wplan, { replay: S.wplan.date !== S.today });
   if (!$('#tab-tech').hidden) renderTech();
   document.title = S.lang === 'es' ? 'Qaudal — ¿cuándo prendo la bomba?' : 'Qaudal — when do I turn the pump on?';
@@ -427,7 +445,7 @@ const TECH = {
     srcNames: { forecast: 'Pronóstico de Open-Meteo', archive: 'Archivo ERA5', cfe: 'Páginas de tarifas de CFE', derived: 'derivado de datos publicados' },
     status: { live: 'en vivo', cache: 'reciente', archive: 'histórico', stored: 'guardado', published: 'publicado', stale: 'desactualizado', derived: 'derivado', fallback: 'respaldo', relay: 'copiado de otra red' },
     fetchedAt: t => ` · consultado ${t}`,
-    notSourced: 'Sin fuente de datos: la cuota de agua es un escenario hasta poder leer la concesión de CONAGUA en el REPDA; el temporizador de comparación empieza al terminar las horas de luz barata, por convención; los pozos del motor son sintéticos, construidos con los datos del bloque real.',
+    notSourced: 'Sin fuente de datos: la cuota de agua es un escenario hasta poder leer la concesión de CONAGUA en el REPDA; el temporizador de comparación usa la hora a la que la huerta dice que prende la bomba, y si no la registró, las 8 de la mañana por convención; la tarifa de CFE es la que registró la huerta (si no, se supone 9-N); los pozos del motor son sintéticos, construidos con los datos del bloque real.',
     engTitle: 'Motor de optimización para varios pozos',
     engIntro: 'Un solo bloque con un solo pozo no necesita optimizador: las horas más baratas son comprobablemente lo mejor. Las granjas o distritos con varios pozos que comparten una sola cuota de agua sí lo necesitan. Abajo: 8 pozos sintéticos construidos con los datos de esta huerta y los datos de hoy, resueltos por cada motor; un enrutador entrega el mejor resultado comprobado.',
     solving: 'Resolviendo el caso de 8 pozos…',
@@ -480,7 +498,7 @@ const TECH = {
     srcNames: { forecast: 'Open-Meteo forecast', archive: 'ERA5 archive', cfe: 'CFE tariff pages', derived: 'derived from published data' },
     status: { live: 'live', cache: 'cached', archive: 'archive', stored: 'stored', published: 'published', stale: 'stale', derived: 'derived', fallback: 'fallback', relay: 'relayed from another network' },
     fetchedAt: t => ` · fetched ${t}`,
-    notSourced: 'Not from a source: the water quota is a what-if until the CONAGUA concession can be read from REPDA; the comparison timer starts when the cheap-power hours end, by convention; engine wells are synthetic, built from the real block.',
+    notSourced: 'Not from a source: the water quota is a what-if until the CONAGUA concession can be read from REPDA; the comparison timer uses the hour the farm says it starts pumping, or 8 AM by convention if unregistered; the CFE tariff is the one the farm registered (9-N assumed otherwise); engine wells are synthetic, built from the real block.',
     engTitle: 'Multi-well optimization engine',
     engIntro: "One block and one well don't need an optimizer: the cheapest hours are provably best. Farms or districts with several wells sharing one water quota do. Below: 8 synthetic wells built from this farm's specs and today's data, solved by every engine; a router ships the best proven result.",
     solving: 'Solving the 8-well instance…',
@@ -707,6 +725,8 @@ applyLang();
       <div class="field"><label data-i18n="afFlow"></label><input name="flow_ls" type="number" step="0.1" min="0"><div class="hint" data-i18n="afFlowHint"></div></div>
       <div class="field"><label data-i18n="afHp"></label><input name="pump_hp" type="number" step="1" min="0"><div class="hint" data-i18n="afHpHint"></div></div>
       <div class="field"><label data-i18n="afDepth"></label><input name="depth_m" type="number" step="1" min="0"><div class="hint" data-i18n="afDepthHint"></div></div>
+      <div class="field"><label data-i18n="afTariff"></label><select name="cfe_tariff" id="afTariff"></select><div class="hint" data-i18n="afTariffHint"></div></div>
+      <div class="field"><label data-i18n="afStart"></label><select name="current_start_h" id="afStart"></select><div class="hint" data-i18n="afStartHint"></div></div>
       <div class="field"><label data-i18n="afZone"></label><input name="cenace_zone" maxlength="40"><div class="hint" data-i18n="afZoneHint"></div></div>
       <div class="field"><label data-i18n="afAquifer"></label><input name="aquifer" maxlength="4" pattern="\d{4}"><div class="hint" data-i18n="afAquiferHint"></div></div>
       <div class="md:col-span-2 flex items-center gap-3 flex-wrap">
@@ -740,6 +760,9 @@ const FARM_TXT = {
     afCrop: 'Cultivo', afMethod: 'Método de riego', afArea: 'Superficie (hectáreas)', afFlow: 'Gasto del pozo (litros por segundo)', afFlowHint: 'Opcional. Si no lo sabes, lo calculamos con el clima de tu parcela.',
     afHp: 'Potencia de la bomba (HP)', afHpHint: 'Si no la sabes, pon la profundidad al agua.', afDepth: 'Profundidad aproximada al agua (m)', afDepthHint: 'Solo si no sabes los HP.',
     afZone: 'Zona de carga CENACE (opcional)', afZoneHint: 'Ej. LAGUNA, CHIHUAHUA. Vacío = tarifa CFE 9-N.', afAquifer: 'Clave del acuífero CONAGUA (opcional)', afAquiferHint: '4 dígitos, ej. 0831.',
+    afTariff: 'Tarifa de CFE', afTariffHint: 'Viene en tu recibo de luz. Si no sabes, déjalo en "No sé".', afStart: '¿A qué hora prendes la bomba hoy?', afStartHint: 'Para calcular tu ahorro contra tu horario real.',
+    tariffOpts: { '': 'No sé', '9N': '9-N (nocturna)', '9CU': '9-CU (cargo único)' }, startUnknown: 'No sé',
+    delFarm: 'Borrar esta huerta', delConfirm: n => `¿Borrar «${n}»? No se puede deshacer.`,
     afSave: 'Guardar huerta', afSaving: 'Guardando… (consultando suelo y clima de tu parcela)', afPick: 'Toca el mapa para marcar tu parcela.', afPicked: (a, b) => `Ubicación: ${a}, ${b}`,
     afDone: 'Listo. Ya puedes ver su plan.', afNeedPoint: 'Marca tu parcela en el mapa.',
     cropNames: { Nogal: 'Nogal', Manzana: 'Manzano', Alfalfa: 'Alfalfa', Chile: 'Chile', 'Algodón': 'Algodón', Cebolla: 'Cebolla' },
@@ -756,6 +779,9 @@ const FARM_TXT = {
     afCrop: 'Crop', afMethod: 'Irrigation method', afArea: 'Area (hectares)', afFlow: 'Well flow (litres per second)', afFlowHint: 'Optional. If unknown, we estimate it from your field\'s climate.',
     afHp: 'Pump power (HP)', afHpHint: 'If unknown, give the depth to water.', afDepth: 'Approximate depth to water (m)', afDepthHint: 'Only if you don\'t know the HP.',
     afZone: 'CENACE load zone (optional)', afZoneHint: 'e.g. LAGUNA, CHIHUAHUA. Empty = CFE 9-N tariff.', afAquifer: 'CONAGUA aquifer code (optional)', afAquiferHint: '4 digits, e.g. 0831.',
+    afTariff: 'CFE tariff', afTariffHint: 'It\'s on your electricity bill. If unsure, leave "Don\'t know".', afStart: 'When do you start pumping today?', afStartHint: 'To measure savings against your real schedule.',
+    tariffOpts: { '': 'Don\'t know', '9N': '9-N (night)', '9CU': '9-CU (single charge)' }, startUnknown: 'Don\'t know',
+    delFarm: 'Delete this farm', delConfirm: n => `Delete "${n}"? This can't be undone.`,
     afSave: 'Save farm', afSaving: 'Saving… (fetching your field\'s soil and climate)', afPick: 'Tap the map to mark your field.', afPicked: (a, b) => `Location: ${a}, ${b}`,
     afDone: 'Done. Its plan is ready.', afNeedPoint: 'Mark your field on the map.',
     cropNames: { Nogal: 'Pecan', Manzana: 'Apple', Alfalfa: 'Alfalfa', Chile: 'Chile', 'Algodón': 'Cotton', Cebolla: 'Onion' },
@@ -794,6 +820,8 @@ let pickMap = null, pickMarker = null, picked = null;
 function fillSelects() {
   $('#afCrop').innerHTML = Object.entries(L().cropNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   $('#afMethod').innerHTML = Object.entries(L().methodNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('#afTariff').innerHTML = Object.entries(L().tariffOpts).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('#afStart').innerHTML = `<option value="">${L().startUnknown}</option>` + [...Array(24).keys()].map(h => `<option value="${h}">${clock(`${h}:00`)}</option>`).join('');
 }
 $('#addFarmBtn').onclick = () => {
   fillSelects(); $('#farmModal').hidden = false; $('#afStatus').textContent = '';
@@ -817,18 +845,32 @@ $('#farmForm').onsubmit = async e => {
   const fd = Object.fromEntries(new FormData(e.target).entries());
   const num = k => fd[k] === '' || fd[k] == null ? null : +fd[k];
   const body = { name: fd.name, location_label: fd.location_label, lat: picked[0], lon: picked[1], crop: fd.crop, irrigation_method: fd.irrigation_method,
-    area_ha: num('area_ha'), flow_ls: num('flow_ls'), pump_hp: num('pump_hp'), depth_m: num('depth_m'), cenace_zone: fd.cenace_zone || null, aquifer: fd.aquifer || null };
+    area_ha: num('area_ha'), flow_ls: num('flow_ls'), pump_hp: num('pump_hp'), depth_m: num('depth_m'), cenace_zone: fd.cenace_zone || null, aquifer: fd.aquifer || null,
+    cfe_tariff: fd.cfe_tariff || null, current_start_h: num('current_start_h') };
   $('#afSubmit').disabled = true; $('#afStatus').textContent = L().afSaving;
   try {
     const r = await fetch('/api/farms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
     if (!r.ok) throw new Error(Array.isArray(d.detail) ? d.detail.map(x => x.loc?.slice(-1)[0] + ': ' + x.msg).join(' · ') : d.detail);
     $('#afStatus').innerHTML = `<span style="color:var(--green)">${L().afDone}</span>`;
+    const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}'); owners[d.id] = d.owner_token; localStorage.setItem('qaudal.owners', JSON.stringify(owners));
     await loadFarms(); $('#farmSel').value = d.id;
     setTimeout(() => { $('#farmModal').hidden = true; e.target.reset(); picked = null; if (pickMarker) { pickMarker.remove(); pickMarker = null; } }, 700);
     await selectFarm(d.id);
   } catch (err) { $('#afStatus').innerHTML = `<span style="color:var(--red)">${err.message}</span>`; }
   finally { $('#afSubmit').disabled = false; }
+};
+
+function renderOwner() {
+  const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}');
+  $('#delFarmBtn').hidden = !(S.farmId && owners[S.farmId]);
+}
+$('#delFarmBtn').onclick = async () => {
+  const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}'), id = S.farmId;
+  if (!id || !owners[id] || !confirm(L().delConfirm(S.plan ? S.plan.context.farm_name : id))) return;
+  const r = await fetch(`/api/farms/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'X-Owner-Token': owners[id] } });
+  if (r.ok) { delete owners[id]; localStorage.setItem('qaudal.owners', JSON.stringify(owners)); await loadFarms(); await selectFarm('tierra-blanca'); $('#farmSel').value = 'tierra-blanca'; }
+  else alert((await r.json()).detail);
 };
 
 // ---------------------------------------------------------------- assistant

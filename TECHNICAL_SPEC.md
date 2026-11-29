@@ -307,7 +307,16 @@ Dates must be today or in the past. Validation is done by Pydantic: `cap_pct` 20
 **Farm registry (`backend/farm.py`):**
 - `GET /api/farms` lists farms.
 - `POST /api/farms` registers one. Required: `name`, `location_label`, `lat`, `lon`, `crop`,
-  `irrigation_method`, `area_ha`. Optional: `flow_ls`, `pump_hp`, `depth_m`, `cenace_zone`, `aquifer`.
+  `irrigation_method`, `area_ha`. Optional: `flow_ls`, `pump_hp`, `depth_m`, `cenace_zone`, `aquifer`,
+  `cfe_tariff` (`9N`/`9CU`), `current_start_h` (0–23). The response includes a one-time `owner_token`;
+  only its SHA-256 is stored.
+- `DELETE /api/farms/{id}` with header `X-Owner-Token` deletes a user-created farm (403 otherwise).
+- Plan pricing resolves as: request `pricing` → the farm's `cfe_tariff` → 9-N (`context.tariff_source`
+  = `scenario` / `farm` / `assumed`). 9-CU is flat, so `cheap_hours = []` and savings are 0 by construction.
+- The comparison timer resolves as: request `baseline_start_h` → the farm's `current_start_h` → 08:00
+  (`context.baseline_source` = `scenario` / `farm` / `convention`). The UI states any assumption.
+- The *Hoy* view switches to the next day's forecast plan once the current hour (America/Chihuahua) is
+  past both the last pumping hour and the end of the cheap window.
 - Missing well data is derived and labeled:
   - flow = peak-month ET₀ (ERA5, last 5 complete years at the point) × FAO-56 Kc mid ÷ method efficiency × area, delivered in 20 h;
   - power = ρgQ(depth + method pressure)/0.60.
@@ -391,7 +400,8 @@ over the active files.
 |---|---|---|
 | Water quota | `cap_pct` × crop need | **What-if input.** The real concession volume is in CONAGUA's REPDA, whose server blocks automated requests (HTTP 403 bot protection). |
 | Well flow, pump power | 222.6 m³/h, 151.7 kW | **Derived** from published data (section 5.1), using two unsourced engineering conventions: a **20 h design pumping time** and **10 m drip operating pressure**. Replace with a pump test. |
-| Fixed-timer comparison start | 08:00 | Convention: the start of the 9-N day period. The farm's real timer isn't published. |
+| Fixed-timer comparison start | the farm's `current_start_h`, else 08:00 | Grower input when registered; otherwise a labeled convention (the start of the 9-N day period). Tierra Blanca's real timer isn't published. |
+| CFE tariff | the farm's `cfe_tariff`, else 9-N | Grower input when registered; otherwise labeled "assumed" in the plan. |
 | Day/night radiation threshold | 50 W/m² | Modeling choice. |
 | Always-meet-need weight | B = 20 × the most expensive window | Modeling choice that makes delivering the need dominate. It doesn't affect which hours are chosen. |
 | District wells | 500 m grid, specs ±20 % around the real block | Synthetic, by design. |

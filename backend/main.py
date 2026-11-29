@@ -95,6 +95,8 @@ class FarmIn(BaseModel):
     depth_m: float | None = None          # approximate depth to water, m (if HP unknown)
     cenace_zone: str | None = None
     aquifer: str | None = None
+    cfe_tariff: Literal["9N", "9CU"] | None = None       # the farm's CFE agricultural tariff, if known
+    current_start_h: int | None = Field(None, ge=0, le=23)  # when the farm starts pumping today
 
 
 @app.get("/api/farms")
@@ -123,13 +125,24 @@ def add_farm(spec: FarmIn, request: Request):
         raise HTTPException(400, str(e))
 
 
+@app.delete("/api/farms/{farm_id}")
+def remove_farm(farm_id: str, request: Request):
+    from .farm import delete_farm
+    try:
+        delete_farm(_farm(farm_id), request.headers.get("x-owner-token", ""))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    return {"deleted": farm_id}
+
+
 # ---------------------------------------------------------------- plans
 
 class PlanRequest(BaseModel):
     farm_id: str | None = None
     cap_pct: float = Field(100, ge=20, le=120)
     et0_mult: float = Field(1.0, ge=0.5, le=3.0)
-    pricing: Literal["cenace", "cfe9n"] = "cfe9n"
+    pricing: Literal["cenace", "cfe9n", "cfe9cu"] | None = None   # None = the farm's registered tariff
+    baseline_start_h: int | None = Field(None, ge=0, le=23)       # None = the farm's registered pumping hour
     date: str | None = None
 
 
@@ -137,7 +150,7 @@ class PlanRequest(BaseModel):
 def plan(req: PlanRequest):
     """Daily pump plan for one farm: exact, hour by hour. Past days use archives; future days the forecast."""
     live = get_live_data(_day(req.date), _farm(req.farm_id))
-    p = plan_block(live, req.cap_pct, req.et0_mult, req.pricing)
+    p = plan_block(live, req.cap_pct, req.et0_mult, req.pricing, req.baseline_start_h)
     p["dispatch"] = build_block_dispatch(p)
     return p
 
