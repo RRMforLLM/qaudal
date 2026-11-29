@@ -1,5 +1,25 @@
 # Qaudal — pump planning for pecan orchards on overexploited aquifers
 
+> **SI for the real world: the field.** Every night in the Comarca Lagunera a grower decides when to turn
+> on a well pump on an overexploited aquifer. Qaudal makes that decision from data the farm doesn't have to
+> collect (no hardware): weather for that exact field, a satellite reading of the canopy, the day's CFE/CENACE
+> power prices and the aquifer. It hands back one instruction a grower or field operator can follow
+> (*"prende la bomba a las 12 de la noche, apágala a las 4:55"*) and can share on WhatsApp.
+> **Live:** https://54-204-133-101.sslip.io
+
+**Where the intelligence is:**
+
+| Layer | What it does | Real or assumed |
+|---|---|---|
+| **AI agent (Google Gemini, tool calling)** | Understands the farmer by text or voice (es-MX); answers only with numbers from the planner; **drives the app** (registers a farm by conversation, opens any day or what-if, switches farm or language). | Every number comes from a tool call. The parcel point comes from the farmer's map tap or GPS, never from the model. |
+| **Satellite perception (Sentinel-2 L2A)** | Measures canopy greenness (NDVI) on the parcel and turns it into today's crop water coefficient (Allen & Pereira 2009). | Live from Microsoft Planetary Computer. If no crop is visible, the plan falls back to FAO-56 and says so. |
+| **Optimization** | Chooses the pumping hours that meet the crop need inside the quota at minimum cost. One well: provably optimal. Many wells sharing a quota and interfering (Theis): exact MILP, with SA, SB and QAOA benchmarked. | Measured result: the exact solver proves the optimum at every size tested, so that's what ships. The quantum lane is kept as an honest benchmark (see *AWS Braket* below), not as the product. |
+
+**Real vs. assumed, stated in the app:** weather, prices, tariffs, soil, satellite and aquifer data are
+fetched live or archived, each labeled with its source and fetch time. The water quota is a what-if until
+CONAGUA's REPDA volume can be loaded. A farm's CFE tariff and pump start hour come from the grower; when
+they're missing, the plan says what it assumed.
+
 Plans when a farm's wells should pump so the crop gets the water it needs, inside the CONAGUA
 quota, at the lowest electricity cost (CFE Tarifa 9-N is half price from 00:00 to 08:00).
 

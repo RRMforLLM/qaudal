@@ -170,6 +170,9 @@ const TXT = {
     climate: e => e < 3 ? 'fresco' : e < 5 ? 'templado' : e < 7 ? 'caluroso' : 'muy caluroso',
     amount: e => e < 3 ? 'poca' : e < 5.5 ? 'regular' : 'mucha',
     stage: { 'pre-budbreak': 'por brotar', initial: 'empezando a brotar', development: 'echando hojas', 'mid-season': 'en plena temporada', 'late season': 'en su etapa final', 'post-harvest': 'en descanso después de la cosecha', 'out of season': 'fuera de su temporada de riego', 'active canopy': 'con follaje activo' },
+    siHow: 'Cómo lo decidió Qaudal', siWeather: d => `clima ${d} de tu parcela`, siSat: d => `satélite Sentinel-2 del ${d}`, siNoSat: 'valores típicos del cultivo (FAO-56)',
+    siPrice: 'precios de la luz de CFE/CENACE', siOpt: 'optimizador exacto (el mejor plan comprobado)', siAi: 'Una IA (Gemini) te lo explica y maneja la app por ti: pregúntale o pídele que registre tu huerta.',
+    siAsk: '🎤 Háblale a Qaudal', wForecast: 'pronosticado', wLive: 'de hoy', wArchive: 'real del día',
     dateLocale: 'es-MX', liveNote: 'Datos en vivo', archiveNote: 'Datos históricos reales', forecastNote: 'Pronóstico del clima',
     crops: { Nogal: { name: 'nogal', who: 'tus nogales', pl: true }, Manzana: { name: 'manzano', who: 'tus manzanos', pl: true },
       Alfalfa: { name: 'alfalfa', who: 'tu alfalfa', pl: false }, Chile: { name: 'chile', who: 'tu chile', pl: false },
@@ -211,6 +214,9 @@ const TXT = {
     climate: e => e < 3 ? 'cool' : e < 5 ? 'mild' : e < 7 ? 'hot' : 'very hot',
     amount: e => e < 3 ? 'little' : e < 5.5 ? 'a moderate amount of' : 'a lot of',
     stage: { 'pre-budbreak': 'about to bud', initial: 'starting to bud', development: 'leafing out', 'mid-season': 'in full season', 'late season': 'in their final stage', 'post-harvest': 'resting after harvest', 'out of season': 'outside their irrigation season', 'active canopy': 'in active leaf' },
+    siHow: 'How Qaudal decided', siWeather: d => `${d} weather at your field`, siSat: d => `Sentinel-2 satellite from ${d}`, siNoSat: 'typical crop values (FAO-56)',
+    siPrice: 'CFE/CENACE power prices', siOpt: 'exact optimizer (proven best plan)', siAi: 'An AI (Gemini) explains it and drives the app for you: ask it, or ask it to register your farm.',
+    siAsk: '🎤 Talk to Qaudal', wForecast: 'forecast', wLive: "today's", wArchive: 'actual',
     dateLocale: 'en-US', liveNote: 'Live data', archiveNote: 'Real historical data', forecastNote: 'Weather forecast',
     crops: { Nogal: { name: 'pecan', who: 'your pecan trees', pl: true }, Manzana: { name: 'apple', who: 'your apple trees', pl: true },
       Alfalfa: { name: 'alfalfa', who: 'your alfalfa', pl: false }, Chile: { name: 'chile', who: 'your chile', pl: false },
@@ -317,6 +323,13 @@ function renderView(el, p, opts = {}) {
         <button class="btn-2" data-toggle-msg>${t.showMsg}</button>
       </div>
       <div class="wa p-4 mt-4 num" data-msg hidden>${msg.replace(/</g, '&lt;')}</div>
+      <div class="mt-5 pt-4 border-t text-sm" style="border-color:var(--line)">
+        <div class="font-semibold">🧠 ${t.siHow}</div>
+        <div class="muted mt-1">${[t.siWeather(p.is_future ? t.wForecast : p.is_today ? t.wLive : t.wArchive),
+          a.kc_source === 'satellite' && sat ? t.siSat(new Date(sat.date + 'T12:00:00').toLocaleDateString(t.dateLocale, { day: 'numeric', month: 'long' })) : t.siNoSat,
+          t.siPrice, t.siOpt].join(' · ')}</div>
+        <div class="flex flex-wrap items-center gap-3 mt-2"><span class="muted">${t.siAi}</span>${S.cfg.assistant ? `<button class="btn-2 py-1" data-ask-ai>${t.siAsk}</button>` : ''}</div>
+      </div>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
       ${q(t.qWater, `${n0(deliv)} m³`, waterSub, 'var(--water)')}
@@ -332,6 +345,8 @@ function renderView(el, p, opts = {}) {
   el.querySelector('[data-toggle-msg]').onclick = e => {
     const box = el.querySelector('[data-msg]'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? t.showMsg : t.hideMsg;
   };
+  const ask = el.querySelector('[data-ask-ai]');
+  if (ask) ask.onclick = () => { $('#chatPanel').hidden = false; renderChat(); $('#chatInput').focus(); };
   el.querySelector('[data-goto-tech]').onclick = () => $('.tab[data-tab="tech"]').click();
   if (opts.map) renderMap(p);
 }
@@ -461,6 +476,7 @@ const TECH = {
     districtNote: (d, c, picks) => `Día de prueba ${d}, cuota ${c}% · elección del enrutador: ${picks}`, wells: n => `${n} pozos`,
     qlane: 'Carril cuántico', qlaneSub: 'Memoria necesaria para simular QAOA', gib: 'GiB para simular', fits: 'cabe en una laptop', needsSv1: 'requiere AWS SV1',
     legend: { exact: 'Exacto', exact2: 'Exacto (2 s)', sb: 'Inspirado en cuántica', sa: 'Recocido', qaoa: 'QAOA', greedy: 'Basado en reglas' },
+    qHonest: 'Resultado medido: con la hidráulica real del acuífero, el optimizador exacto gana en todos los tamaños probados. QAOA y los métodos inspirados en cuántica quedan como experimento comparado; no son lo que decide tu plan.',
     qaoaTitle: 'Ejecutar QAOA (carril cuántico)', qaoaSub: '3 o 5 pozos sintéticos (12 o 20 qubits) en el simulador local de Braket. Las ejecuciones con costo en AWS están desactivadas en la demo pública.',
     run: 'Ejecutar', notRun: 'Aún no se ejecuta.', training: 'Entrenando ángulos y muestreando en el simulador local de Braket…',
     qQuality: 'Calidad vs. exacto', qDevice: 'Dispositivo', qQubits: 'Qubits · profundidad', qTime: 'Tiempo', qShots: 'Disparos · distintos',
@@ -514,6 +530,7 @@ const TECH = {
     districtNote: (d, c, picks) => `Benchmark day ${d}, quota ${c}% · router pick: ${picks}`, wells: n => `${n} wells`,
     qlane: 'Quantum lane', qlaneSub: 'Memory needed to simulate QAOA', gib: 'GiB to simulate', fits: 'fits a laptop', needsSv1: 'needs AWS SV1',
     legend: { exact: 'Exact', exact2: 'Exact (2 s)', sb: 'Quantum-inspired', sa: 'Annealing', qaoa: 'QAOA', greedy: 'Rule-based' },
+    qHonest: 'Measured result: with real aquifer hydraulics, the exact optimizer wins at every size tested. QAOA and the quantum-inspired methods stay as a benchmarked experiment; they are not what decides your plan.',
     qaoaTitle: 'Run QAOA (quantum lane)', qaoaSub: '3 or 5 synthetic wells (12 or 20 qubits) on the local Braket simulator. Billed AWS runs are off in the public demo.',
     run: 'Run', notRun: 'Not run yet.', training: 'Training angles and sampling on the Braket local simulator…',
     qQuality: 'Quality vs. exact', qDevice: 'Device', qQubits: 'Qubits · depth', qTime: 'Time', qShots: 'Shots · distinct',
@@ -560,7 +577,7 @@ function techSkeleton() {
       <div class="t-card p-5"><div class="font-semibold">${x.qlane}</div><div class="text-xs muted mb-2">${x.qlaneSub}</div><div class="h-[220px]"><canvas id="cMem"></canvas></div></div>
     </div>
     <div class="t-card p-5"><div class="flex items-center justify-between flex-wrap gap-3 mb-3">
-        <div><div class="font-semibold">${x.qaoaTitle}</div><div class="text-xs muted">${x.qaoaSub}</div></div>
+        <div><div class="font-semibold">${x.qaoaTitle}</div><div class="text-xs muted">${x.qaoaSub}</div><div class="text-xs mt-1" style="color:var(--amber)">${x.qHonest}</div></div>
         <div class="flex gap-2" id="lane">${['12', '20'].map(v => `<button class="opt ${S.lane === v ? 'on' : ''}" data-v="${v}">${x.qubits(v)}</button>`).join('')}<button class="btn-2 text-sm" id="runQaoa">${x.run}</button></div></div>
       <div class="text-sm" id="qaoaOut"><span class="muted">${x.notRun}</span></div></div>`;
   $$('#lane .opt').forEach(b => b.onclick = () => { $$('#lane .opt').forEach(y => y.classList.toggle('on', y === b)); S.lane = b.dataset.v; });
