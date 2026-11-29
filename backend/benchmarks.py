@@ -254,9 +254,9 @@ def run_benchmark(cap_pct=60.0, et0_mult=1.0, pricing="cfe9n", use_sv1=False, us
         "formulation": qs.FORMULATION,
         "scenario": {"cap_pct": cap_pct, "et0_mult": et0_mult, "pricing": pricing, "date": live["date"]},
         "angles": angles, "training": tr,
-        "data_sources": {"weather": live["sites"]["delicias"]["weather"]["source"],
+        "data_sources": {"weather": next(iter(live["sites"].values()))["weather"]["source"],
                          "aquifers": live["aquifers"]["source"],
-                         "cenace": live["cenace"]["CHIHUAHUA"]["source"]},
+                         "cenace": next(iter(live["cenace"].values()), {}).get("source")},
         "runs": runs,
         "scaling": scaling_profile(live, Ns),
         "district": run_district(live, cap_pct, et0_mult, pricing, verbose=verbose) if district

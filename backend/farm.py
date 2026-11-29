@@ -19,14 +19,19 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
+import secrets
 import time
 from pathlib import Path
 
 import requests
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-PROFILE = DATA / "farm_profile.json"
+PROFILE = DATA / "farm_profile.json"          # the default farm (Huerta Tierra Blanca)
 FIELDS = DATA / "farm_fields.json"
+FARMS_DIR = Path(__file__).resolve().parent.parent / "results" / "farms"   # farms added through the API
+DEFAULT_FARM_ID = "tierra-blanca"
+MAX_FARMS = 300
 
 # FAO Irrigation & Drainage Paper 56. Season start and stage lengths (days: initial, development, mid, late) from
 # Table 11; Kc (initial, mid, end) from Table 12. The row used for each crop is noted. Alfalfa follows FAO's rule:
@@ -215,29 +220,191 @@ def assign_fields(min_ha: float = 12, max_ha: float = 80) -> dict:
     return out
 
 
-def load_farm() -> list[dict]:
-    """Wells as the optimizer uses them: profile + real field (location, hectares, soil) + FAO-56 Kc."""
-    profile = json.loads(PROFILE.read_text())
-    fields = json.loads(FIELDS.read_text())["fields"] if FIELDS.exists() else {}
+def _paths(farm_id: str | None) -> tuple[Path, Path]:
+    if not farm_id or farm_id == DEFAULT_FARM_ID:
+        return PROFILE, FIELDS
+    if not re.fullmatch(r"[a-z0-9-]{3,60}", farm_id):
+        raise KeyError(farm_id)
+    d = FARMS_DIR / farm_id
+    if not (d / "profile.json").exists():
+        raise KeyError(farm_id)
+    return d / "profile.json", d / "fields.json"
+
+
+def load_profile(farm_id: str | None = None) -> dict:
+    return json.loads(_paths(farm_id)[0].read_text())
+
+
+def load_farm(farm_id: str | None = None) -> list[dict]:
+    """Wells as the optimizer uses them: profile + field (location, hectares, soil) + method."""
+    prof_path, fields_path = _paths(farm_id)
+    profile = json.loads(prof_path.read_text())
+    fields = json.loads(fields_path.read_text())["fields"] if fields_path.exists() else {}
     wells = []
     for w in profile["wells"]:
         f = fields.get(w["id"])
         if f is None:
             raise RuntimeError(f"{w['id']} has no field assigned — run `python -m backend.farm --assign`")
         wells.append({**w, "area_ha": f["area_ha"], "lat": f["lat"],
-                      "lon": f["lon"], "osm_way": f["osm_way"], "geometry": f["geometry"],
-                      "fc": f["soil"]["fc"], "wp": f["soil"]["wp"], "field": w["well_field"]})
+                      "lon": f["lon"], "osm_way": f.get("osm_way"), "geometry": f["geometry"],
+                      "fc": f["soil"]["fc"], "wp": f["soil"]["wp"], "field": w.get("well_field", w["id"])})
     return wells
 
 
-def farm_meta() -> dict:
-    profile = json.loads(PROFILE.read_text())
-    gen = json.loads(FIELDS.read_text()).get("generated") if FIELDS.exists() else None
-    return {"name": profile["farm_name"], "mode": profile.get("mode", "multi_well"), "source": profile.get("source"),
-            "fields_generated": gen,
+def farm_meta(farm_id: str | None = None) -> dict:
+    prof_path, fields_path = _paths(farm_id)
+    profile = json.loads(prof_path.read_text())
+    gen = json.loads(fields_path.read_text()).get("generated") if fields_path.exists() else None
+    return {"id": farm_id or DEFAULT_FARM_ID, "name": profile["farm_name"], "mode": profile.get("mode", "multi_well"),
+            "source": profile.get("source"), "fields_generated": gen, "user_created": profile.get("user_created", False),
             "sources": {"fields": "published block" if profile.get("mode") == "single_block" else "OpenStreetMap (Overpass)",
                         "soil": "ISRIC SoilGrids v2", "kc": "FAO-56 Tables 11–12 (seasonal)",
-                        "efficiency": "FAO TM4 / Playán et al. 2005", "farm_inputs": "farm_profile.json"}}
+                        "efficiency": "FAO TM4 / Playán et al. 2005", "farm_inputs": "farm profile"}}
+
+
+def list_farms() -> list[dict]:
+    out = []
+    for fid in [DEFAULT_FARM_ID] + sorted(d.name for d in FARMS_DIR.glob("*") if (d / "profile.json").exists()):
+        try:
+            prof = load_profile(fid)
+            w = prof["wells"][0]
+            out.append({"id": fid, "name": prof["farm_name"], "location": prof.get("location_label"),
+                        "crop": w["crop"], "user_created": prof.get("user_created", False),
+                        "created": prof.get("created")})
+        except Exception:
+            continue
+    return out
+
+
+# ---------------------------------------------------------------- onboarding a new farm
+
+MEXICO_BBOX = (14.0, -118.5, 33.0, -86.0)     # S, W, N, E
+CROPS = tuple(FAO56)
+METHODS = tuple(METHOD_EFFICIENCY)
+HP_TO_KW = 0.7457
+# Operating pressure added to the pumping lift when deriving pump power from depth (engineering
+# conventions, labeled "derived"): drip/micro ≈ 1 bar, sprinkler ≈ 3 bar, surface ≈ 0.
+METHOD_PRESSURE_M = {"drip": 10.0, "microsprinkler": 15.0, "sprinkler": 30.0, "surface": 0.0}
+
+
+def _slug(name: str) -> str:
+    import unicodedata
+    s_ = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    s_ = re.sub(r"[^a-z0-9]+", "-", s_).strip("-")[:40] or "huerta"
+    return f"{s_}-{secrets.token_hex(3)}"
+
+
+def _square(lat: float, lon: float, area_ha: float) -> list[tuple[float, float]]:
+    side = math.sqrt(area_ha * 10_000)
+    return _block_geometry({"lat": lat, "lon": lon, "ns_m": side, "ew_m": side})
+
+
+def _peak_month_et0(lat: float, lon: float) -> tuple[float, str, str]:
+    """Highest monthly mean daily ET0 (mm/day) over the last five complete years, ERA5 via Open-Meteo."""
+    import collections
+    from datetime import date
+    y1 = date.today().year - 1
+    r = requests.get("https://archive-api.open-meteo.com/v1/archive", timeout=60, params={
+        "latitude": lat, "longitude": lon, "start_date": f"{y1 - 4}-01-01", "end_date": f"{y1}-12-31",
+        "daily": "et0_fao_evapotranspiration", "timezone": "auto"})
+    r.raise_for_status()
+    d = r.json()["daily"]
+    m = collections.defaultdict(list)
+    for t, v in zip(d["time"], d["et0_fao_evapotranspiration"]):
+        if v is not None:
+            m[t[5:7]].append(v)
+    avg = {k: sum(v) / len(v) for k, v in m.items()}
+    pk = max(avg, key=avg.get)
+    return avg[pk], pk, f"{y1 - 4}–{y1}"
+
+
+def create_farm(spec: dict) -> dict:
+    """Register a farm from what a grower knows. Required: name, location_label, lat, lon, crop,
+    irrigation_method, area_ha. Well: flow (L/s) and pump power (HP) if known; otherwise they are derived
+    and labeled: flow from peak-month crop need in 20 h, power from depth to water."""
+    FARMS_DIR.mkdir(parents=True, exist_ok=True)
+    if sum(1 for _ in FARMS_DIR.glob("*/profile.json")) >= MAX_FARMS:
+        raise ValueError("Se alcanzó el número máximo de huertas en esta demo.")
+    name = str(spec.get("name", "")).strip()[:80]
+    label = str(spec.get("location_label", "")).strip()[:120]
+    lat, lon = float(spec["lat"]), float(spec["lon"])
+    crop, method = spec.get("crop"), spec.get("irrigation_method")
+    area = float(spec.get("area_ha") or 0)
+    if not name or not label:
+        raise ValueError("Falta el nombre de la huerta o el municipio.")
+    s_, w_, n_, e_ = MEXICO_BBOX
+    if not (s_ <= lat <= n_ and w_ <= lon <= e_):
+        raise ValueError("La ubicación debe estar en México.")
+    if crop not in CROPS:
+        raise ValueError(f"Cultivo no soportado. Opciones: {', '.join(CROPS)}.")
+    if method not in METHODS:
+        raise ValueError(f"Método de riego no soportado. Opciones: {', '.join(METHODS)}.")
+    if not (0.5 <= area <= 5000):
+        raise ValueError("La superficie debe estar entre 0.5 y 5,000 ha.")
+
+    soil = _soil(lat, lon)
+    if soil is None:
+        raise ValueError("SoilGrids no tiene datos de suelo en ese punto (¿zona urbana o agua?). Mueve el punto a la parcela.")
+
+    eff = METHOD_EFFICIENCY[method]["night"]
+    k_mid = FAO56[crop]["kc"][1]
+    provenance = {}
+    flow_ls = spec.get("flow_ls")
+    if flow_ls not in (None, ""):
+        flow_m3h = float(flow_ls) * 3.6
+        if not (0.5 <= flow_m3h <= 2000):
+            raise ValueError("El gasto del pozo no parece correcto (L/s).")
+        provenance["flow"] = ("grower", f"{float(flow_ls):g} L/s reported by the grower",
+                              f"{float(flow_ls):g} L/s reportado por el productor")
+    else:
+        et0_pk, month, years = _peak_month_et0(lat, lon)
+        need = et0_pk * k_mid / eff * area * 10
+        flow_m3h = round(need / 20, 1)
+        provenance["flow"] = ("derived",
+                              f"derived: peak monthly ET0 {et0_pk:.2f} mm/day (month {month}, ERA5 {years}) × FAO-56 Kc mid "
+                              f"{k_mid} ÷ {method} efficiency {eff} × {area:g} ha × 10 = {need:,.0f} m³/day ÷ 20 h of pumping",
+                              f"derivado: ET0 media del mes pico {et0_pk:.2f} mm/día (mes {month}, ERA5 {years}) × Kc medio FAO-56 "
+                              f"{k_mid} ÷ eficiencia {eff} × {area:g} ha × 10 = {need:,.0f} m³/día ÷ 20 h de bombeo")
+    hp = spec.get("pump_hp")
+    depth = spec.get("depth_m")
+    if hp not in (None, ""):
+        pump_kw = round(float(hp) * HP_TO_KW, 1)
+        provenance["pump"] = ("grower", f"{float(hp):g} HP reported by the grower", f"{float(hp):g} HP reportado por el productor")
+    elif depth not in (None, ""):
+        head = float(depth) + METHOD_PRESSURE_M[method]
+        pump_kw = round(1000 * 9.81 * (flow_m3h / 3600) * head / 1000 / 0.60, 1)
+        provenance["pump"] = ("derived",
+                              f"derived: P = ρgQH/η, Q = {flow_m3h} m³/h, H = {float(depth):g} m to water (grower) + "
+                              f"{METHOD_PRESSURE_M[method]:g} m {method} pressure, η = 0.60",
+                              f"derivado: P = ρgQH/η, Q = {flow_m3h} m³/h, H = {float(depth):g} m al agua (productor) + "
+                              f"{METHOD_PRESSURE_M[method]:g} m de presión de {method}, η = 0.60")
+    else:
+        raise ValueError("Indica la potencia de la bomba (HP) o la profundidad aproximada al agua (m).")
+
+    fid = _slug(name)
+    well = {"id": "W1", "well": "Pozo 1", "name": name, "crop": crop, "site": fid, "well_field": fid,
+            "irrigation_method": method, "value_mxn_m3": None,
+            "block": {"lat": lat, "lon": lon, "ns_m": round(math.sqrt(area * 10_000)), "ew_m": round(math.sqrt(area * 10_000)),
+                      "uncertainty_m": 0, "provenance": "location picked by the grower on the map; area reported by the grower"},
+            "flow_m3h": flow_m3h, "flow_provenance": provenance["flow"][1], "flow_provenance_es": provenance["flow"][2],
+            "pump_kw": pump_kw, "pump_provenance": provenance["pump"][1], "pump_provenance_es": provenance["pump"][2],
+            "flow_source": provenance["flow"][0], "pump_source": provenance["pump"][0],
+            "cenace_zone": (str(spec.get("cenace_zone") or "").strip().upper() or None),
+            "aquifer": (str(spec.get("aquifer") or "").strip() or None)}
+    profile = {"farm_name": name, "mode": "single_block", "location_label": label, "user_created": True,
+               "created": time.strftime("%Y-%m-%d %H:%M"), "source_short": None, "wells": [well]}
+    fields = {"generated": time.strftime("%Y-%m-%d %H:%M"), "fields": {"W1": {
+        "osm_way": None, "landuse": "grower-drawn block", "geometry": _square(lat, lon, area), "area_ha": round(area, 1),
+        "lat": lat, "lon": lon, "soil": soil}}}
+    d = FARMS_DIR / fid
+    d.mkdir(parents=True)
+    (d / "profile.json").write_text(json.dumps(profile, ensure_ascii=False, indent=1))
+    (d / "fields.json").write_text(json.dumps(fields, indent=1))
+    return {"id": fid, **list_farms_entry(fid)}
+
+
+def list_farms_entry(fid: str) -> dict:
+    return next((f for f in list_farms() if f["id"] == fid), {})
 
 
 if __name__ == "__main__":

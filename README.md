@@ -23,19 +23,62 @@ The previous 8-well example farm on Chihuahua fields is kept in `data/farm_profi
 
 ## Interface
 
-- **Today's plan** (farm owner or irrigation manager):
-  - savings against a fixed daytime timer;
-  - how much of the CONAGUA quota the plan uses;
-  - the pump schedule for each well;
-  - a map of the wells;
-  - the Spanish WhatsApp message for the field operator;
-  - a CSV compliance log for CONAGUA reporting.
-- **Simulate:** set the water quota, a heatwave, the tariff and the number of wells, then compare the plan with the fixed timer.
-- **Engine** (for technical judges): which solver the router chose and why, every solver's results, the scaling charts, and the QAOA quantum lane.
+Farmer-first, **Spanish by default** with an English toggle; every screen switches language. Works on a phone.
 
-The dispatch message is built in `backend/dispatch.py`. Actually sending it needs the WhatsApp
-Business API or an SMS gateway, which the demo doesn't connect. Well locations on the map are
-illustrative.
+- **Hoy / Today** (for the grower):
+  - the instruction itself, e.g. *"Prende la bomba a las 12 de la noche · Apágala a las 4:55 de la madrugada"*;
+  - a 24-hour bar with the cheap-power hours shaded;
+  - a **Send by WhatsApp** button that opens WhatsApp with the Spanish message ready for the field operator;
+  - three plain answers: how much water, how much is saved, whether the quota is exceeded;
+  - *¿Por qué este plan?* in everyday words;
+  - the orchard on satellite imagery.
+- **¿Y si…? / What if…?:** pick a day (today, a spring or summer day of last season, or any date), cut the
+  water allowance, or add heat, and see the same plain view.
+- **Detalles técnicos / Technical details:** hours and costs, ET₀/Kc/ETc, farm provenance, data-source
+  status, the multi-well solver engine and charts, QAOA, and the CONAGUA CSV log.
+
+Everything farm-specific on screen comes from the API, which reads `data/farm_profile.json` and the live
+sources: farm name and location, crop, coordinates, price zone, aquifer, cheap-power hours and prices, and
+the comparison timer. Swapping the farm profile changes the screens with no front-end edits. The front end
+only holds the interface text in two languages.
+
+The dispatch message is built in `backend/dispatch.py`. The WhatsApp button uses a `wa.me` link (the user
+picks the contact); automatic sending would need the WhatsApp Business API.
+
+## Farms and the assistant
+
+- **Add a farm from the app** (*+ Agregar huerta*): name, municipality, a tap on the map, crop, irrigation
+  method and hectares. Well flow (L/s) and pump power (HP) are optional:
+  - flow is derived from the field's peak-month crop need (ERA5 climate at that point) delivered in 20 h;
+  - power is derived from the depth to water;
+  - both are labeled "derivado".
+  Soil comes from SoilGrids at the point. The farm is live immediately, with no restart or deploy, and is
+  stored in `results/farms/<id>/`. Weather, soil and frost dates follow the farm's coordinates. The CFE
+  tariff is national; a CENACE zone and an aquifer code are optional and validated.
+- **Ask Acuífero** (💬): a Spanish/English chat for the grower or field operator, powered by **Google
+  Gemini** with tool calling (`backend/assistant.py`). The model never invents numbers. It calls the same
+  planner as the dashboard (`get_plan`, `get_farm`, `get_data_sources`) for any day from the past up to
+  6 days ahead (forecast), including what-ifs.
+  - **Setup:** put `GEMINI_API_KEY=...` in a git-ignored `.env`. Optional: `GEMINI_MODEL`; by default the
+    newest stable "flash" model available to the key is used.
+  - **Public limits:** `ACUIFERO_CHAT_HOURLY_PER_IP` (20) and `ACUIFERO_CHAT_DAILY_CAP` (400).
+  - **Deploy:** `deploy/redeploy.sh` copies `.env` to the server with mode 600.
+
+## Satellite crop monitoring
+
+For every plan the app looks at the field from space (`backend/satellite.py`):
+- It takes the newest clear **Sentinel-2** scene (≤ 20 days old, < 20 % cloud) from **Microsoft Planetary
+  Computer**, with no account or key, and measures the field's mean **NDVI**.
+- NDVI is converted to canopy cover (Gutman & Ignatov 1998), then to a crop coefficient through FAO's
+  density coefficient (Allen & Pereira 2009, FAO-56 crop heights).
+- When the crop is visible, the measured Kc replaces FAO-56's calendar value, and the app says
+  "el satélite vio tu huerta el …".
+- When the registered point shows no canopy, the app keeps FAO-56 and warns that the location looks wrong.
+
+Validated on a real pecan orchard near Delicias (OpenStreetMap): NDVI 0.77 in July → Kc 1.08, against FAO's
+1.10 mid-season. It also showed something about the demo farm: at the published coordinates of Huerta
+Tierra Blanca there is no orchard. NDVI there is about 0.13 even in July, and the 2 × 2 km around it is bare
+too. The paper's arc-minute position doesn't land on the orchard, and the app says so.
 
 ## Run it (≈ 60 s)
 
@@ -117,7 +160,7 @@ Published sources:
 | ISRIC SoilGrids v2 | field capacity and wilting point at each field |
 | FAO-56 Tables 11–12 | seasonal crop coefficient for the plan date (out of season → no irrigation demand) |
 | FAO Irrigation Water Management TM4; Playán et al. 2005 | water reaching the crop: drip 90 %, surface 60 %; sprinkler/micro-sprinkler 84.6 % by day vs 91.5 % at night (day/night from live solar radiation) |
-| CONAGUA DR_0831 (Meoqui-Delicias); CONAGUA 2020 via UNAM thesis | transmissivity 0.0006 m²/s and storativity 0.001 for Theis well interference |
+| CONAGUA DR_0523 (Lagunera) and DR_0831 (Meoqui-Delicias) | transmissivity and storativity for Theis well interference, per aquifer (0523 T units inferred as m²/s) |
 | JMAS Chihuahua well survey | 60 % wire-to-water pump efficiency (survey range 50–69 %) |
 
 Still not from a source, and labeled in the app:
@@ -157,7 +200,7 @@ The saving tops out at 8 night hours × ($0.74 − $0.37)/kWh × 151.7 kW ≈ $4
 
 **Multi-well benchmark** (synthetic wells with the real block's specs, 15 Jul 2025, 60 % quota): the
 exact MILP proves the optimum at every size tested, up to 250 wells (1,000 variables) in 0.9 s. Simulated
-annealing reaches 0.94–1.00 of it, simulated bifurcation 0.89–0.99, QAOA 0.996–1.00 at 12–20 qubits, and
+annealing reaches 0.94–1.00 of it, simulated bifurcation 0.89–0.99, QAOA 0.99–1.00 at 12–20 qubits, and
 rule-based greedy 0.68–0.78. In earlier, tighter configurations (smaller wells, so more windows needed)
 the MILP could not finish in 2 s at 250 wells and the router handed off to simulated bifurcation. That
 handoff depends on the instance, and the dashboard reports whatever the current benchmark shows.

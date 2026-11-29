@@ -1,4 +1,4 @@
-"""FastAPI app: live data, optimization and benchmark endpoints, plus the single-page dashboard.
+"""FastAPI app: farms, daily plans, the Gemini assistant, optimization and benchmark endpoints, and the dashboard.
 
     uvicorn backend.main:app --port 8000
 """
@@ -6,59 +6,127 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 import uuid
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import qubo_solver as qs
-from .benchmarks import BENCH_FILE, compare, run_benchmark, trained_angles
-from .data_pipeline import get_live_data
-from .dispatch import build_block_dispatch, build_dispatch
-from .plan import plan_block
+ROOT = Path(__file__).resolve().parent.parent
 
-FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
+
+def _load_dotenv(path: Path) -> None:
+    """Minimal .env loader (KEY=VALUE lines). Never overrides variables already set."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv(ROOT / ".env")
+
+from . import qubo_solver as qs  # noqa: E402
+from .assistant import ChatError, chat as assistant_chat  # noqa: E402
+from .benchmarks import BENCH_FILE, compare, run_benchmark, trained_angles  # noqa: E402
+from .data_pipeline import MAX_FUTURE_DAYS, get_live_data, today  # noqa: E402
+from .dispatch import build_block_dispatch, build_dispatch  # noqa: E402
+from .farm import create_farm, list_farms, load_profile  # noqa: E402
+from .plan import plan_block  # noqa: E402
+
+FRONTEND = ROOT / "frontend" / "index.html"
 
 # Billed or CPU-heavy actions (AWS Braket SV1/QPU runs, benchmark re-runs) are off unless explicitly enabled.
-# The public deployment leaves this unset; set ACUIFERO_ALLOW_BILLED=1 locally to use them.
 ALLOW_BILLED = os.environ.get("ACUIFERO_ALLOW_BILLED", "0") == "1"
 
-app = FastAPI(title="Chihuahua Irrigation & Aquifer Quota Optimizer — solver-agnostic QUBO engine")
+app = FastAPI(title="Acuífero — pump planning, farm registry and assistant")
 _jobs: dict[str, dict] = {}
 _lock = threading.Lock()
+_farm_creations: dict[str, deque] = defaultdict(deque)
 
 
-class OptimizeRequest(BaseModel):
-    n_qubits: Literal[12, 20, 28, 32] = 32
-    cap_pct: float = Field(100, ge=20, le=120)     # 100 = the full crop demand is allowed
-    et0_mult: float = Field(1.0, ge=0.5, le=3.0)   # 1.0 = real weather for the date
-    date: str | None = None                        # ISO date; None = today (live). Past days use archived data.
-    pricing: Literal["cenace", "cfe9n"] = "cfe9n"
-    backend: Literal["off", "local", "sv1"] = "off"  # QAOA quantum lane
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
 
 
-def _optimize(req: OptimizeRequest) -> dict:
-    from datetime import date
-    day = date.fromisoformat(req.date) if req.date else None
-    if day and day > date.today():
-        raise HTTPException(400, "Plan dates must be today or in the past (archived data).")
-    live = get_live_data(day)
-    tr = trained_angles(live, req.cap_pct, req.et0_mult, req.pricing) if req.backend != "off" else None
-    angles = {"gammas": tr["gammas"], "betas": tr["betas"]} if tr else None
-    backend = None if req.backend == "off" else req.backend
-    if backend == "local" and req.n_qubits > qs.LOCAL_MAX_QUBITS:
-        backend = "cache"  # local statevector impossible → cached SV1 result or a clear message
-    res = compare(req.n_qubits, live, req.cap_pct, req.et0_mult, req.pricing, qaoa_backend=backend, angles=angles)
-    res["training"] = tr
-    res["aws_credentials"] = qs.aws_available()
-    res["dispatch"] = build_dispatch(res, res["router"]["engine"])
-    return res
+def _day(s: str | None):
+    """Validate a plan date: any past day (archive) up to MAX_FUTURE_DAYS ahead (forecast)."""
+    from datetime import date, timedelta
+    if not s:
+        return None
+    try:
+        d = date.fromisoformat(s)
+    except ValueError:
+        raise HTTPException(400, "Fecha inválida (usa AAAA-MM-DD).")
+    if d > today() + timedelta(days=MAX_FUTURE_DAYS):
+        raise HTTPException(400, f"Solo hay pronóstico hasta {MAX_FUTURE_DAYS} días adelante.")
+    return d
 
+
+def _farm(farm_id: str | None) -> str | None:
+    if not farm_id:
+        return None
+    try:
+        load_profile(farm_id)
+    except Exception:
+        raise HTTPException(404, "Huerta no encontrada.")
+    return farm_id
+
+
+# ---------------------------------------------------------------- farms
+
+class FarmIn(BaseModel):
+    name: str = Field(..., min_length=2, max_length=80)
+    location_label: str = Field(..., min_length=2, max_length=120)
+    lat: float
+    lon: float
+    crop: str
+    irrigation_method: str
+    area_ha: float = Field(..., gt=0)
+    flow_ls: float | None = None          # well flow, litres per second (if known)
+    pump_hp: float | None = None          # pump power, HP (if known)
+    depth_m: float | None = None          # approximate depth to water, m (if HP unknown)
+    cenace_zone: str | None = None
+    aquifer: str | None = None
+
+
+@app.get("/api/farms")
+def farms():
+    return list_farms()
+
+
+@app.post("/api/farms")
+def add_farm(spec: FarmIn, request: Request):
+    ip = _client_ip(request)
+    now = time.time()
+    with _lock:
+        q = _farm_creations[ip]
+        while q and now - q[0] > 3600:
+            q.popleft()
+        if len(q) >= 5:
+            raise HTTPException(429, "Demasiadas huertas nuevas en una hora desde esta conexión.")
+        q.append(now)
+    if spec.cenace_zone:   # validate the load zone against CENACE itself
+        from .data_pipeline import fetch_cenace_prices
+        if fetch_cenace_prices(spec.cenace_zone.strip().upper())["source"] == "fallback":
+            raise HTTPException(400, f"CENACE no reconoce la zona de carga «{spec.cenace_zone}». Déjala vacía para usar la tarifa CFE.")
+    try:
+        return create_farm(spec.model_dump())
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, str(e))
+
+
+# ---------------------------------------------------------------- plans
 
 class PlanRequest(BaseModel):
+    farm_id: str | None = None
     cap_pct: float = Field(100, ge=20, le=120)
     et0_mult: float = Field(1.0, ge=0.5, le=3.0)
     pricing: Literal["cenace", "cfe9n"] = "cfe9n"
@@ -67,15 +135,63 @@ class PlanRequest(BaseModel):
 
 @app.post("/api/plan")
 def plan(req: PlanRequest):
-    """Daily pump plan for the real farm (single block): exact, hour by hour."""
-    from datetime import date
-    day = date.fromisoformat(req.date) if req.date else None
-    if day and day > date.today():
-        raise HTTPException(400, "Plan dates must be today or in the past (archived data).")
-    live = get_live_data(day)
+    """Daily pump plan for one farm: exact, hour by hour. Past days use archives; future days the forecast."""
+    live = get_live_data(_day(req.date), _farm(req.farm_id))
     p = plan_block(live, req.cap_pct, req.et0_mult, req.pricing)
     p["dispatch"] = build_block_dispatch(p)
     return p
+
+
+@app.get("/api/live-data")
+def live_data(date: str | None = None, farm_id: str | None = None):
+    return get_live_data(_day(date), _farm(farm_id))
+
+
+# ---------------------------------------------------------------- assistant (Gemini)
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(..., max_length=2000)
+
+
+class ChatIn(BaseModel):
+    farm_id: str | None = None
+    lang: Literal["es", "en"] = "es"
+    messages: list[ChatMessage] = Field(..., min_length=1, max_length=30)
+
+
+@app.post("/api/chat")
+def chat(req: ChatIn, request: Request):
+    try:
+        return assistant_chat([m.model_dump() for m in req.messages], _farm(req.farm_id), req.lang, _client_ip(request))
+    except ChatError as e:
+        raise HTTPException(e.status, str(e))
+
+
+# ---------------------------------------------------------------- multi-well engine
+
+class OptimizeRequest(BaseModel):
+    farm_id: str | None = None
+    n_qubits: Literal[12, 20, 28, 32] = 32
+    cap_pct: float = Field(100, ge=20, le=120)
+    et0_mult: float = Field(1.0, ge=0.5, le=3.0)
+    date: str | None = None
+    pricing: Literal["cenace", "cfe9n"] = "cfe9n"
+    backend: Literal["off", "local", "sv1"] = "off"  # QAOA quantum lane
+
+
+def _optimize(req: OptimizeRequest) -> dict:
+    live = get_live_data(_day(req.date), _farm(req.farm_id))
+    tr = trained_angles(live, req.cap_pct, req.et0_mult, req.pricing) if req.backend != "off" else None
+    angles = {"gammas": tr["gammas"], "betas": tr["betas"]} if tr else None
+    backend = None if req.backend == "off" else req.backend
+    if backend == "local" and req.n_qubits > qs.LOCAL_MAX_QUBITS:
+        backend = "cache"
+    res = compare(req.n_qubits, live, req.cap_pct, req.et0_mult, req.pricing, qaoa_backend=backend, angles=angles)
+    res["training"] = tr
+    res["aws_credentials"] = qs.aws_available()
+    res["dispatch"] = build_dispatch(res, res["router"]["engine"])
+    return res
 
 
 def _run_job(job_id: str, req: OptimizeRequest) -> None:
@@ -88,31 +204,14 @@ def _run_job(job_id: str, req: OptimizeRequest) -> None:
             _jobs[job_id] = {"status": "error", "error": str(e)}
 
 
-@app.get("/")
-def index():
-    return FileResponse(FRONTEND)
-
-
-@app.get("/api/config")
-def config():
-    return {"allow_billed": ALLOW_BILLED}
-
-
-@app.get("/api/live-data")
-def live_data(date: str | None = None):
-    from datetime import date as _d
-    return get_live_data(_d.fromisoformat(date) if date else None)
-
-
 @app.post("/api/optimize")
 def optimize(req: OptimizeRequest):
     """Local runs return the result directly; SV1 runs return a job id to poll at /api/jobs/{id}."""
     if req.backend == "sv1":
         if not ALLOW_BILLED:
-            raise HTTPException(403, "AWS Braket SV1 runs are disabled on this deployment (they are billed). "
-                                     "Cached SV1 results are shown when available.")
+            raise HTTPException(403, "AWS Braket SV1 runs are disabled on this deployment (they are billed).")
         if not qs.aws_available():
-            raise HTTPException(400, "AWS credentials not found. Run `aws configure` (region us-east-1) and restart.")
+            raise HTTPException(400, "AWS credentials not found.")
         job_id = uuid.uuid4().hex[:12]
         with _lock:
             _jobs[job_id] = {"status": "running"}
@@ -131,8 +230,21 @@ def job(job_id: str):
 
 @app.get("/api/benchmark")
 def benchmark(refresh: bool = False):
-    """Scaling benchmark (N = 12, 20, 28, 32). Cached in results/benchmark.json; ?refresh=true reruns locally."""
+    """Scaling benchmark. Cached in results/benchmark.json; ?refresh=true reruns (only with billing allowed)."""
     import json
     if (refresh and ALLOW_BILLED) or not BENCH_FILE.exists():
         return run_benchmark(verbose=False)
     return json.loads(BENCH_FILE.read_text())
+
+
+# ---------------------------------------------------------------- pages
+
+@app.get("/")
+def index():
+    return FileResponse(FRONTEND)
+
+
+@app.get("/api/config")
+def config():
+    return {"allow_billed": ALLOW_BILLED, "assistant": bool(os.environ.get("GEMINI_API_KEY")),
+            "max_future_days": MAX_FUTURE_DAYS}

@@ -82,6 +82,16 @@ def _cache_any(key: str):
     return json.loads(p.read_text()) if p.exists() else None
 
 
+def _relay_info(data) -> dict | None:
+    """Caches shipped by deploy/redeploy.sh carry a "_relay" block: they were fetched from another network
+    (the server's own requests are blocked), so they must not be reported as fetched by the server."""
+    return data.get("_relay") if isinstance(data, dict) else None
+
+
+def _strip_relay(data):
+    return {k: v for k, v in data.items() if k != "_relay"} if isinstance(data, dict) else data
+
+
 def _fetched_at(key: str) -> str | None:
     p = CACHE_DIR / f"{key}.json"
     return datetime.fromtimestamp(p.stat().st_mtime, CHIHUAHUA_TZ).isoformat(timespec="minutes") if p.exists() else None
@@ -116,7 +126,8 @@ def fetch_weather_points(points: dict[str, tuple[float, float]], day: date | Non
     key = f"wx_{digest}_{day:%Y%m%d}"
     cached = _cache_get(key, ttl=FOREVER if past else CACHE_TTL)
     if cached:
-        return {k: {**v, "source": "archive" if past else "cache"} for k, v in cached.items()}
+        t = _fetched_at(key)
+        return {k: {**v, "source": "archive" if past else "cache", "fetched_at": t} for k, v in cached.items()}
     sm = SM_ARCHIVE if past else SM_FORECAST
     params = {"latitude": ",".join(f"{points[i][0]:.4f}" for i in ids),
               "longitude": ",".join(f"{points[i][1]:.4f}" for i in ids),
@@ -130,7 +141,8 @@ def fetch_weather_points(points: dict[str, tuple[float, float]], day: date | Non
         body = body if isinstance(body, list) else [body]
         out = {i: {**_parse_hourly(b["hourly"], sm), "soil_layer": sm} for i, b in zip(ids, body)}
         _cache_put(key, out)
-        return {k: {**v, "source": "archive" if past else "live"} for k, v in out.items()}
+        t = _fetched_at(key)
+        return {k: {**v, "source": "archive" if past else "live", "fetched_at": t} for k, v in out.items()}
     except Exception:
         stale = _cache_any(key)
         if stale:
@@ -173,9 +185,10 @@ def fetch_frost_dates(lat: float, lon: float, year: int) -> dict:
 
 def fetch_aquifers(codes=("0523", "0805", "0830", "0831")) -> dict:
     """Recharge, committed volume and availability (negative = deficit), hm³/yr, from CONAGUA DMA 2020."""
+    codes = tuple(c for c in codes if re.fullmatch(r"\d{4}", str(c)))
     key = "aquifers"
     cached = _cache_get(key, ttl=24 * 3600)
-    if cached:
+    if cached and not _relay_info(cached):
         return {"aquifers": {**{k: v for k, v in AQUIFER_FALLBACK.items() if k not in cached}, **cached}, "source": "cache"}
     in_list = ",".join(f"'{c}'" for c in codes)
     try:
@@ -199,7 +212,11 @@ def fetch_aquifers(codes=("0523", "0805", "0830", "0831")) -> dict:
     except Exception:
         stale = _cache_any(key)
         if stale:
+            relay = _relay_info(stale)
+            stale = _strip_relay(stale)
             stale = {**{k: v for k, v in AQUIFER_FALLBACK.items() if k not in stale}, **stale}
+            if relay:
+                return {"aquifers": stale, "source": "relay", "fetched_at": relay.get("fetched_at")}
             return {"aquifers": stale, "source": "stale", "fetched_at": _fetched_at(key)}
         return {"aquifers": AQUIFER_FALLBACK, "source": "fallback"}
 
@@ -213,7 +230,8 @@ def fetch_cenace_prices(zone: str = "CHIHUAHUA", day: date | None = None) -> dic
     key = f"cenace_{zone}_{day:%Y%m%d}"
     cached = _cache_get(key, ttl=FOREVER if past else 6 * 3600)
     if cached:
-        return {"prices": cached, "zone": zone, "date": f"{day:%Y-%m-%d}", "source": "archive" if past else "cache"}
+        return {"prices": cached, "zone": zone, "date": f"{day:%Y-%m-%d}", "source": "archive" if past else "cache",
+                "fetched_at": _fetched_at(key)}
     d = f"{day:%Y/%m/%d}"
     try:
         r = requests.get(f"https://ws01.cenace.gob.mx:8082/SWPEND/SIM/SIN/MDA/{zone}/{d}/{d}/JSON", timeout=TIMEOUT)
@@ -224,7 +242,8 @@ def fetch_cenace_prices(zone: str = "CHIHUAHUA", day: date | None = None) -> dic
         vals.sort(key=lambda v: int(v["hora"]))
         prices = [float(v["pz"]) for v in vals[:24]]
         _cache_put(key, prices)
-        return {"prices": prices, "zone": zone, "date": f"{day:%Y-%m-%d}", "source": "archive" if past else "live"}
+        return {"prices": prices, "zone": zone, "date": f"{day:%Y-%m-%d}", "source": "archive" if past else "live",
+                "fetched_at": _fetched_at(key)}
     except Exception:
         return {"prices": CENACE_FALLBACK, "zone": zone, "date": "2026-11-28", "source": "fallback"}
 
@@ -235,8 +254,8 @@ def fetch_cfe_tariffs(day: date | None = None) -> dict:
     key = f"cfe_{day:%Y%m}"
     current = (day.year, day.month) == (today().year, today().month)
     cached = _cache_get(key, ttl=24 * 3600 if current else FOREVER)
-    if cached:
-        return {**cached, "source": "cache" if current else "archive"}
+    if cached and not _relay_info(cached):
+        return {**cached, "source": "cache" if current else "archive", "fetched_at": _fetched_at(key)}
     base = "https://app.cfe.mx/Aplicaciones/CCFE/Tarifas/TarifasCRENegocio/Tarifas/{}.aspx"
 
     def read(page: str) -> list[float]:
@@ -268,6 +287,9 @@ def fetch_cfe_tariffs(day: date | None = None) -> dict:
     except Exception:
         stale = _cache_any(key)
         if stale:
+            relay = _relay_info(stale)
+            if relay:
+                return {**_strip_relay(stale), "source": "relay", "fetched_at": relay.get("fetched_at")}
             return {**stale, "source": "stale", "fetched_at": _fetched_at(key)}
         return {**CFE_FALLBACK, "night_hours": "00:00–08:00", "source": "fallback"}
 
@@ -294,7 +316,7 @@ def fetch_fx(day: date | None = None) -> dict:
     key = f"fx_{(day or today()):%Y%m%d}"
     cached = _cache_get(key, ttl=FOREVER if past else 12 * 3600)
     if cached:
-        return {**cached, "source": "archive" if past else "cache"}
+        return {**cached, "source": "archive" if past else "cache", "fetched_at": _fetched_at(key)}
     try:
         path = f"{day:%Y-%m-%d}" if past else "latest"
         r = requests.get(f"https://api.frankfurter.dev/v1/{path}", params={"base": "USD", "symbols": "MXN"}, timeout=TIMEOUT)
@@ -302,10 +324,10 @@ def fetch_fx(day: date | None = None) -> dict:
         d = r.json()
         out = {"usd_mxn": d["rates"]["MXN"], "date": d["date"]}
         _cache_put(key, out)
-        return {**out, "source": "archive" if past else "live"}
+        return {**out, "source": "archive" if past else "live", "fetched_at": _fetched_at(key)}
     except Exception:
         stale = _cache_any(key)
-        return {**stale, "source": "cache"} if stale else {"usd_mxn": FX_FALLBACK, "date": "2026-11-27", "source": "fallback"}
+        return {**stale, "source": "stale", "fetched_at": _fetched_at(key)} if stale else {"usd_mxn": FX_FALLBACK, "date": "2026-11-27", "source": "fallback"}
 
 
 def fetch_sv1_price() -> dict:
@@ -334,34 +356,47 @@ def fetch_sv1_price() -> dict:
 
 # --------------------------------------------------------------------------- bundle
 
-def get_live_data(day: date | None = None) -> dict:
-    """Everything the optimizer needs for `day` (default today, live). Past days use archived data."""
-    from .farm import farm_meta, load_farm  # local import: farm.py does not import this module
+MAX_FUTURE_DAYS = 6   # plans for upcoming days use the Open-Meteo forecast
+
+
+def get_live_data(day: date | None = None, farm_id: str | None = None) -> dict:
+    """Everything the optimizer needs for `day` (default today) and one farm (default: Tierra Blanca).
+    Past days use archived data; today and the next few days use live data and the weather forecast."""
+    from .farm import farm_meta, load_farm, load_profile  # local import: farm.py does not import this module
     day = day or today()
-    town_wx = fetch_weather_points({k: (s["lat"], s["lon"]) for k, s in SITES.items()}, day)
+    wells = load_farm(farm_id)
+    profile = load_profile(farm_id)
+    # Each well's "site" is either a known town (SITES) or the farm itself (farms added through the API)
+    sites = {}
+    for w in wells:
+        base = SITES.get(w["site"], {})
+        sites[w["site"]] = {"name": base.get("name") or profile.get("location_label") or w["site"],
+                            "lat": base.get("lat", w["lat"]), "lon": base.get("lon", w["lon"]),
+                            "aquifer": w.get("aquifer") or base.get("aquifer"),
+                            "cenace_zone": w.get("cenace_zone") or base.get("cenace_zone")}
+    town_wx = fetch_weather_points({k: (s["lat"], s["lon"]) for k, s in sites.items()}, day)
     tariffs = fetch_cfe_tariffs(day)
-    try:
-        wells = load_farm()
-        well_weather = fetch_weather_points({w["id"]: (w["lat"], w["lon"]) for w in wells}, day)
-        farm = {**farm_meta(), "wells": [{k: w[k] for k in ("id", "well", "name", "crop", "site", "area_ha", "lat",
-                                                              "lon", "fc", "wp", "osm_way", "irrigation_method")}
-                                         for w in wells]}
-    except Exception as e:
-        well_weather, farm = {}, {"error": str(e)}
-    frost = {k: fetch_frost_dates(s["lat"], s["lon"], day.year) for k, s in SITES.items()}
+    well_weather = fetch_weather_points({w["id"]: (w["lat"], w["lon"]) for w in wells}, day)
+    farm = {**farm_meta(farm_id), "wells": [{k: w.get(k) for k in ("id", "well", "name", "crop", "site", "area_ha", "lat",
+                                                                     "lon", "fc", "wp", "osm_way", "irrigation_method")}
+                                            for w in wells]}
+    frost = {k: fetch_frost_dates(s["lat"], s["lon"], day.year) for k, s in sites.items()}
+    zones = sorted({s["cenace_zone"] for s in sites.values() if s["cenace_zone"]})
+    codes = tuple(sorted({s["aquifer"] for s in sites.values() if s["aquifer"]} | set(AQUIFER_FALLBACK)))
     empty = {"et0": [0.0] * 24, "soil_moisture": [None] * 24, "temperature": [None] * 24, "radiation": [0.0] * 24,
              "source": "fallback"}
     return {
         "date": day.isoformat(),
         "is_today": day == today(),
+        "is_future": day > today(),
+        "farm_id": farm_id,
         "timestamp": datetime.now(CHIHUAHUA_TZ).isoformat(timespec="minutes"),
-        "sites": {k: {**{f: SITES[k][f] for f in ("name", "lat", "lon", "aquifer", "cenace_zone")},
-                      "weather": town_wx.get(k, empty)} for k in SITES},
+        "sites": {k: {**s, "weather": town_wx.get(k, empty)} for k, s in sites.items()},
         "well_weather": well_weather,
         "frost": frost,
         "farm": farm,
-        "aquifers": fetch_aquifers(),
-        "cenace": {z: fetch_cenace_prices(z, day) for z in CENACE_ZONES},
+        "aquifers": fetch_aquifers(codes),
+        "cenace": {z: fetch_cenace_prices(z, day) for z in zones},
         "cfe": tariffs,
         "cfe_9n": {"prices": cfe_9n_prices(tariffs), "day_mxn_kwh": tariffs["9N_day"],
                    "night_mxn_kwh": tariffs["9N_night"], "night_hours": "00:00–08:00", "source": tariffs["source"]},

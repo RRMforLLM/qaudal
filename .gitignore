@@ -8,3 +8,4 @@ __pycache__/
 results/cache/
 .DS_Store
 !backend/certs/*.pem
+results/farms/

@@ -48,11 +48,34 @@ def _metrics(on: list[float], price: list[float], kw: float, flow: float) -> dic
 
 
 def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricing: str = "cfe9n") -> dict:
-    w = load_farm()[0]
+    import json
+    from .farm import PROFILE
+    from .farm import load_profile
+    farm_id = live.get("farm_id")
+    profile = load_profile(farm_id)
+    w = load_farm(farm_id)[0]
     day = date.fromisoformat(live["date"])
     wx = live.get("well_weather", {}).get(w["id"]) or live["sites"][w["site"]]["weather"]
     season = (w.get("practice") or {}).get("season")
-    kc, stage = kc_on(w["crop"], day, live.get("frost", {}).get(w["site"]), season)
+    kc_fao, stage = kc_on(w["crop"], day, live.get("frost", {}).get(w["site"]), season)
+    kc, kc_source, sat, sat_note = kc_fao, "fao56", None, None
+    try:   # satellite canopy (Sentinel-2): measured crop coefficient for this field
+        from .farm import FAO56
+        from .satellite import satellite_kc
+        sat = satellite_kc(w, day, FAO56[w["crop"]]["kc"][1])
+    except Exception:
+        sat = None
+    in_farm_season = True
+    if season:
+        s0, s1 = date(day.year, *season["start"]), date(day.year, *season["end"])
+        in_farm_season = s0 <= day <= s1
+    if sat and in_farm_season:
+        if sat["crop_visible"]:
+            kc, kc_source = sat["kc"], "satellite"
+            if kc_fao == 0:
+                stage = "active canopy"          # FAO's calendar says dormant, but the field is green
+        elif kc_fao > 0:
+            sat_note = "no_crop_visible"         # registered point shows no canopy: keep FAO-56, warn the user
     eff = METHOD_EFFICIENCY[w["irrigation_method"]]["night"]  # drip: same day and night
     et0 = sum(wx["et0"])
     etc_mm = et0 * et0_mult * kc
@@ -61,6 +84,8 @@ def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricin
     flow, kw = w["flow_m3h"], w["pump_kw"]
     max_m3 = 24 * flow
     deliver_m3 = min(need_m3, quota_m3, max_m3)
+    if pricing == "cenace" and not live["sites"][w["site"]].get("cenace_zone"):
+        pricing = "cfe9n"   # this farm has no CENACE load zone on record: use the CFE tariff
     price = _hourly_price_mxn_kwh(live, w["site"], pricing)
 
     opt_order = sorted(range(24), key=lambda h: (price[h], h))           # cheapest hours first (exact optimum)
@@ -70,14 +95,29 @@ def plan_block(live: dict, cap_pct: float = 100.0, et0_mult: float = 1.0, pricin
     fixed_same = _metrics(_fill(fixed_order, deliver_m3 / flow), price, kw, flow)       # same water, fixed timer
 
     published = (w.get("practice") or {}).get("mean_depth_mm_day")
+    site = live["sites"][w["site"]]
+    aq_code = w.get("aquifer") or site["aquifer"]
+    aq = live["aquifers"]["aquifers"].get(aq_code, {})
+    lo, hi = min(price), max(price)
+    cheap_hours = [h for h in range(24) if price[h] <= lo + 1e-9] if pricing == "cfe9n" else sorted(opt_order[:8])
     saved = fixed_same["pump_cost_mxn"] - opt["pump_cost_mxn"]
     return {
-        "date": live["date"], "is_today": live.get("is_today"),
-        "scenario": {"cap_pct": cap_pct, "et0_mult": et0_mult, "pricing": pricing},
+        "date": live["date"], "is_today": live.get("is_today"), "is_future": live.get("is_future", False),
+        "farm_id": farm_id or "tierra-blanca",
+        "scenario": {"cap_pct": cap_pct, "et0_mult": et0_mult, "pricing": pricing,
+                     "fixed_timer_start_h": FIXED_TIMER_START_H},
+        "context": {"farm_name": profile.get("farm_name"), "location_label": profile.get("location_label"),
+                    "user_created": profile.get("user_created", False),
+                    "flow_source": w.get("flow_source", "derived"), "pump_source": w.get("pump_source", "derived"),
+                    "source_short": profile.get("source_short"), "crop": w["crop"], "site_name": site["name"],
+                    "cenace_zone": site["cenace_zone"], "aquifer_code": aq_code, "aquifer_name": aq.get("name"),
+                    "aquifer_note": aq.get("note"), "cheap_hours": cheap_hours,
+                    "price_low_mxn_kwh": lo, "price_high_mxn_kwh": hi},
         "farm": {k: w.get(k) for k in ("id", "well", "name", "crop", "area_ha", "lat", "lon", "geometry", "fc", "wp",
                                        "irrigation_method", "flow_m3h", "pump_kw", "flow_provenance",
-                                       "pump_provenance", "block", "orchard", "practice", "site", "aquifer")},
-        "agronomy": {"et0_mm": et0, "kc": kc, "stage": stage, "etc_mm": etc_mm, "efficiency": eff,
+                                       "pump_provenance", "flow_provenance_es", "pump_provenance_es", "block", "orchard", "practice", "site", "aquifer")},
+        "agronomy": {"et0_mm": et0, "kc": kc, "kc_fao": kc_fao, "kc_source": kc_source, "satellite": sat,
+                     "satellite_note": sat_note, "stage": stage, "etc_mm": etc_mm, "efficiency": eff,
                      "need_m3": need_m3, "published_practice_mm_day": published,
                      "published_practice_m3": published * w["area_ha"] * 10 if published else None,
                      "in_season": kc > 0},
