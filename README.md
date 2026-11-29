@@ -1,4 +1,25 @@
-# Acuífero — pump planning for pecan orchards on overexploited aquifers
+# Qaudal — pump planning for pecan orchards on overexploited aquifers
+
+> **SI for the real world: the field.** Every night in the Comarca Lagunera a grower decides when to turn
+> on a well pump on an overexploited aquifer. Qaudal makes that decision from data the farm doesn't have to
+> collect (no hardware): weather for that exact field, a satellite reading of the canopy, the day's CFE/CENACE
+> power prices and the aquifer. It hands back one instruction a grower or field operator can follow
+> (*"prende la bomba a las 12 de la noche, apágala a las 4:55"*) and can share on WhatsApp.
+> **Live:** https://54-204-133-101.sslip.io
+
+**Where the intelligence is:**
+
+| Layer | What it does | Real or assumed |
+|---|---|---|
+| **AI agent (Google Gemini, tool calling)** | Understands the farmer by text or voice (es-MX); answers only with numbers from the planner; **drives the app** (registers a farm by conversation, opens any day or what-if, switches farm or language). | Every number comes from a tool call. The parcel point comes from the farmer's map tap or GPS, never from the model. |
+| **AI vision on the CFE bill (Gemini)** | The farmer photographs the electricity bill (📷 in the chat or on the form); the model reads the printed tariff, period, kWh and total, and fills the tariff, replacing the "assumed 9-N". | Read from the farmer's own bill; shown back for checking. The image isn't stored; name, address and service number are not extracted. |
+| **Satellite perception (Sentinel-2 L2A)** | Measures canopy greenness (NDVI) on the parcel and turns it into today's crop water coefficient (Allen & Pereira 2009). | Live from Microsoft Planetary Computer. If no crop is visible, the plan falls back to FAO-56 and says so. |
+| **Optimization** | Chooses the pumping hours that meet the crop need inside the quota at minimum cost. One well: provably optimal. Many wells sharing a quota and interfering (Theis): exact MILP, with SA, SB and QAOA benchmarked. | Measured result: the exact solver proves the optimum at every size tested, so that's what ships. The quantum lane is kept as an honest benchmark (see *AWS Braket* below), not as the product. |
+
+**Real vs. assumed, stated in the app:** weather, prices, tariffs, soil, satellite and aquifer data are
+fetched live or archived, each labeled with its source and fetch time. The water quota is a what-if until
+CONAGUA's REPDA volume can be loaded. A farm's CFE tariff and pump start hour come from the grower; when
+they're missing, the plan says what it assumed.
 
 Plans when a farm's wells should pump so the crop gets the water it needs, inside the CONAGUA
 quota, at the lowest electricity cost (CFE Tarifa 9-N is half price from 00:00 to 08:00).
@@ -55,14 +76,35 @@ picks the contact); automatic sending would need the WhatsApp Business API.
   Soil comes from SoilGrids at the point. The farm is live immediately, with no restart or deploy, and is
   stored in `results/farms/<id>/`. Weather, soil and frost dates follow the farm's coordinates. The CFE
   tariff is national; a CENACE zone and an aquifer code are optional and validated.
-- **Ask Acuífero** (💬): a Spanish/English chat for the grower or field operator, powered by **Google
+  - **Your tariff and your hours:** the form asks for the farm's CFE tariff (9-N or 9-CU) and the hour it
+    starts pumping today. Savings are measured against that real schedule. Under 9-CU power costs the same
+    at every hour, so the app says plainly that shifting saves $0 and the value is staying within quota.
+    If either is left blank, the plan says what it assumed (9-N; an 8:00 start).
+  - **Delete your farm:** creating a farm returns a one-time owner token (kept in the browser; only its
+    SHA-256 is stored). `DELETE /api/farms/{id}` with `X-Owner-Token` removes it; the demo farm can't be
+    deleted.
+- **Tonight's plan:** once today's pumping and cheap window are over (America/Chihuahua time), *Hoy*
+  shows tomorrow's plan from the forecast, titled "Plan para esta noche".
+- **Ask Qaudal** (💬): a Spanish/English chat for the grower or field operator, powered by **Google
   Gemini** with tool calling (`backend/assistant.py`). The model never invents numbers. It calls the same
   planner as the dashboard (`get_plan`, `get_farm`, `get_data_sources`) for any day from the past up to
   6 days ahead (forecast), including what-ifs.
   - **Setup:** put `GEMINI_API_KEY=...` in a git-ignored `.env`. Optional: `GEMINI_MODEL`; by default the
     newest stable "flash" model available to the key is used.
-  - **Public limits:** `ACUIFERO_CHAT_HOURLY_PER_IP` (20) and `ACUIFERO_CHAT_DAILY_CAP` (400).
+  - **Public limits:** `QAUDAL_CHAT_HOURLY_PER_IP` (20) and `QAUDAL_CHAT_DAILY_CAP` (400).
   - **Deploy:** `deploy/redeploy.sh` copies `.env` to the server with mode 600.
+  - **It drives the app (agent):** the farmer doesn't need to find buttons. Say *"quiero registrar mi
+    huerta…"*, *"enséñame julio con 30 % menos agua"*, *"cámbiame a la otra huerta"* or *"en inglés"*, by
+    typing or with 🎤 (the browser's speech recognition, es-MX). The model's UI tools (`show_screen`,
+    `show_scenario`, `list_farms`, `switch_farm`, `set_language`, `find_place`, `fill_farm_form`,
+    `register_farm`, `delete_farm`) come back to the page as `actions` that it performs on screen.
+    Each message also sends what the screen shows (current tab, form open, the point the farmer pinned).
+    - **No invented coordinates:** `find_place` (Open-Meteo geocoding / GeoNames) only centers the map on
+      the town. The parcel point is always the farmer's own map tap or phone GPS, and `register_farm`
+      refuses to run without one.
+    - **Confirmation first:** the agent reads back a summary and registers only after a "sí". Fields the
+      farmer doesn't know stay empty and are derived and labeled as usual. The owner token goes to the
+      browser, never to the model.
 
 ## Satellite crop monitoring
 
@@ -107,7 +149,7 @@ month (instance ~$15.2, public IPv4 ~$3.65, 12 GB gp3 ~$0.96).
 - **Redeploy after changes:** `./deploy/redeploy.sh`. This needs `~/.ssh/acuifero-key.pem`, and SSH only
   accepts the IP it was deployed from; update security group `acuifero-web` if yours changes.
 - **No AWS credentials on the server.** Billed actions (Braket SV1/QPU, benchmark re-runs) are off
-  (`ACUIFERO_ALLOW_BILLED=0`), and the SV1 price uses its labeled fallback.
+  (`QAUDAL_ALLOW_BILLED=0`; the older `ACUIFERO_*` names still work), and the SV1 price uses its labeled fallback.
 - **CFE and CONAGUA block AWS addresses** (HTTP 403 bot protection). The redeploy script ships the last
   values fetched from a normal connection. They show as "cached" for 24 h, then "stale" with the fetch
   time. CENACE, Open-Meteo and Frankfurter work live from AWS.

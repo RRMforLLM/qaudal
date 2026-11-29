@@ -8,7 +8,6 @@ import os
 import threading
 import time
 import uuid
-from collections import defaultdict, deque
 from pathlib import Path
 from typing import Literal
 
@@ -33,7 +32,7 @@ def _load_dotenv(path: Path) -> None:
 _load_dotenv(ROOT / ".env")
 
 from . import qubo_solver as qs  # noqa: E402
-from .assistant import ChatError, chat as assistant_chat  # noqa: E402
+from .assistant import ChatError, chat as assistant_chat, read_bill  # noqa: E402
 from .benchmarks import BENCH_FILE, compare, run_benchmark, trained_angles  # noqa: E402
 from .data_pipeline import MAX_FUTURE_DAYS, get_live_data, today  # noqa: E402
 from .dispatch import build_block_dispatch, build_dispatch  # noqa: E402
@@ -43,12 +42,11 @@ from .plan import plan_block  # noqa: E402
 FRONTEND = ROOT / "frontend" / "index.html"
 
 # Billed or CPU-heavy actions (AWS Braket SV1/QPU runs, benchmark re-runs) are off unless explicitly enabled.
-ALLOW_BILLED = os.environ.get("ACUIFERO_ALLOW_BILLED", "0") == "1"
+ALLOW_BILLED = os.environ.get("QAUDAL_ALLOW_BILLED", os.environ.get("ACUIFERO_ALLOW_BILLED", "0")) == "1"
 
-app = FastAPI(title="Acuífero — pump planning, farm registry and assistant")
+app = FastAPI(title="Qaudal — pump planning, farm registry and assistant")
 _jobs: dict[str, dict] = {}
 _lock = threading.Lock()
-_farm_creations: dict[str, deque] = defaultdict(deque)
 
 
 def _client_ip(request: Request) -> str:
@@ -95,6 +93,8 @@ class FarmIn(BaseModel):
     depth_m: float | None = None          # approximate depth to water, m (if HP unknown)
     cenace_zone: str | None = None
     aquifer: str | None = None
+    cfe_tariff: Literal["9N", "9CU"] | None = None       # the farm's CFE agricultural tariff, if known
+    current_start_h: int | None = Field(None, ge=0, le=23)  # when the farm starts pumping today
 
 
 @app.get("/api/farms")
@@ -104,15 +104,11 @@ def farms():
 
 @app.post("/api/farms")
 def add_farm(spec: FarmIn, request: Request):
-    ip = _client_ip(request)
-    now = time.time()
-    with _lock:
-        q = _farm_creations[ip]
-        while q and now - q[0] > 3600:
-            q.popleft()
-        if len(q) >= 5:
-            raise HTTPException(429, "Demasiadas huertas nuevas en una hora desde esta conexión.")
-        q.append(now)
+    from .farm import check_creation_rate
+    try:
+        check_creation_rate(_client_ip(request))
+    except PermissionError as e:
+        raise HTTPException(429, str(e))
     if spec.cenace_zone:   # validate the load zone against CENACE itself
         from .data_pipeline import fetch_cenace_prices
         if fetch_cenace_prices(spec.cenace_zone.strip().upper())["source"] == "fallback":
@@ -123,13 +119,24 @@ def add_farm(spec: FarmIn, request: Request):
         raise HTTPException(400, str(e))
 
 
+@app.delete("/api/farms/{farm_id}")
+def remove_farm(farm_id: str, request: Request):
+    from .farm import delete_farm
+    try:
+        delete_farm(_farm(farm_id), request.headers.get("x-owner-token", ""))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    return {"deleted": farm_id}
+
+
 # ---------------------------------------------------------------- plans
 
 class PlanRequest(BaseModel):
     farm_id: str | None = None
     cap_pct: float = Field(100, ge=20, le=120)
     et0_mult: float = Field(1.0, ge=0.5, le=3.0)
-    pricing: Literal["cenace", "cfe9n"] = "cfe9n"
+    pricing: Literal["cenace", "cfe9n", "cfe9cu"] | None = None   # None = the farm's registered tariff
+    baseline_start_h: int | None = Field(None, ge=0, le=23)       # None = the farm's registered pumping hour
     date: str | None = None
 
 
@@ -137,7 +144,7 @@ class PlanRequest(BaseModel):
 def plan(req: PlanRequest):
     """Daily pump plan for one farm: exact, hour by hour. Past days use archives; future days the forecast."""
     live = get_live_data(_day(req.date), _farm(req.farm_id))
-    p = plan_block(live, req.cap_pct, req.et0_mult, req.pricing)
+    p = plan_block(live, req.cap_pct, req.et0_mult, req.pricing, req.baseline_start_h)
     p["dispatch"] = build_block_dispatch(p)
     return p
 
@@ -154,16 +161,37 @@ class ChatMessage(BaseModel):
     text: str = Field(..., max_length=2000)
 
 
+class UiState(BaseModel):
+    """What the farmer's screen shows right now, so the assistant can act on it (never invents coordinates)."""
+    screen: Literal["hoy", "whatif", "tech"] = "hoy"
+    farm_form_open: bool = False
+    picked: list[float] | None = Field(None, min_length=2, max_length=2)   # [lat, lon] the farmer pinned (map tap or GPS)
+    picked_by: Literal["map", "gps"] | None = None
+
+
 class ChatIn(BaseModel):
     farm_id: str | None = None
     lang: Literal["es", "en"] = "es"
     messages: list[ChatMessage] = Field(..., min_length=1, max_length=30)
+    ui: UiState | None = None
 
 
 @app.post("/api/chat")
 def chat(req: ChatIn, request: Request):
     try:
-        return assistant_chat([m.model_dump() for m in req.messages], _farm(req.farm_id), req.lang, _client_ip(request))
+        return assistant_chat([m.model_dump() for m in req.messages], _farm(req.farm_id), req.lang, _client_ip(request),
+                              req.ui.model_dump() if req.ui else {})
+    except ChatError as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.post("/api/bill")
+async def bill(request: Request):
+    """CFE bill photo/PDF (raw body, Content-Type = the file's type) → tariff, period, kWh, amount. Not stored."""
+    data = await request.body()
+    mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    try:
+        return read_bill(data, mime, _client_ip(request))
     except ChatError as e:
         raise HTTPException(e.status, str(e))
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Acuífero — ¿cuándo prendo la bomba?</title>
+<title>Qaudal — ¿cuándo prendo la bomba?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -66,7 +66,7 @@
     <div class="flex items-center gap-3 min-w-0">
       <svg class="shrink-0" width="40" height="40" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2f7d4f"/><path d="M17 7c4 5 7 8.6 7 12.2A7 7 0 0 1 10 19.2C10 15.6 13 12 17 7z" fill="#fff"/></svg>
       <div class="min-w-0">
-        <div class="font-extrabold text-lg leading-tight">Acuífero</div>
+        <div class="font-extrabold text-lg leading-tight">Qaudal</div>
         <div class="text-sm muted" id="farmLine"></div>
       </div>
     </div>
@@ -84,6 +84,7 @@
     <span class="text-sm font-semibold muted" data-i18n="farmLabel"></span>
     <select id="farmSel" class="pick py-2 font-semibold" style="min-width:220px"></select>
     <button class="btn-2 py-2" id="addFarmBtn" data-i18n="addFarm"></button>
+    <button class="btn-2 py-2" id="delFarmBtn" data-i18n="delFarm" hidden style="color:var(--red)"></button>
   </div>
 
   <!-- ================= HOY ================= -->
@@ -136,7 +137,10 @@ S.today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chihuahua' }).fo
 const TXT = {
   es: {
     tabToday: 'Hoy', tabWhatIf: '¿Y si…?', tabTech: 'Detalles técnicos', loading: 'Calculando el plan de hoy…',
-    planFor: d => `Plan de riego · ${d}`, replayFor: d => `Así hubiera sido el ${d}`,
+    planFor: d => `Plan de riego · ${d}`, replayFor: d => `Así hubiera sido el ${d}`, tonightFor: d => `Plan para esta noche · ${d}`,
+    flatNoSave: p => `con tarifa 9-CU la luz cuesta lo mismo a cualquier hora ($${p}/kWh): mover el bombeo no ahorra luz; el valor está en no pasarte de tu cuota`,
+    whyPriceFlat: p => `Con tarifa 9-CU de CFE la luz cuesta lo mismo a cualquier hora ($${p} por kWh). El plan bombea solo lo que pide el cultivo y te mantiene dentro de tu cuota.`,
+    tariffAssumed: 'No registraste tu tarifa de CFE: suponemos 9-N.', baselineAssumed: 'No registraste a qué hora prendes la bomba: comparamos contra empezar a las 8 de la mañana.',
     turnOn: 'Prende la bomba', turnOff: 'Apágala', at: 'a las', thenAgain: 'Después vuelve a prenderla',
     noWater: 'Hoy no riegues', noWaterWhy: (c, s) => `${cap(c.who)} ${c.pl ? 'están' : 'está'} ${s}. No ${c.pl ? 'necesitan' : 'necesita'} riego hoy.`,
     allDay: 'Deja la bomba prendida todo el día',
@@ -166,6 +170,9 @@ const TXT = {
     climate: e => e < 3 ? 'fresco' : e < 5 ? 'templado' : e < 7 ? 'caluroso' : 'muy caluroso',
     amount: e => e < 3 ? 'poca' : e < 5.5 ? 'regular' : 'mucha',
     stage: { 'pre-budbreak': 'por brotar', initial: 'empezando a brotar', development: 'echando hojas', 'mid-season': 'en plena temporada', 'late season': 'en su etapa final', 'post-harvest': 'en descanso después de la cosecha', 'out of season': 'fuera de su temporada de riego', 'active canopy': 'con follaje activo' },
+    siHow: 'Cómo lo decidió Qaudal', siWeather: d => `clima ${d} de tu parcela`, siSat: d => `satélite Sentinel-2 del ${d}`, siNoSat: 'valores típicos del cultivo (FAO-56)',
+    siPrice: 'precios de la luz de CFE/CENACE', siOpt: 'optimizador exacto (el mejor plan comprobado)', siAi: 'Una IA (Gemini) te lo explica y maneja la app por ti: pregúntale o pídele que registre tu huerta.',
+    siAsk: '🎤 Háblale a Qaudal', wForecast: 'pronosticado', wLive: 'de hoy', wArchive: 'real del día',
     dateLocale: 'es-MX', liveNote: 'Datos en vivo', archiveNote: 'Datos históricos reales', forecastNote: 'Pronóstico del clima',
     crops: { Nogal: { name: 'nogal', who: 'tus nogales', pl: true }, Manzana: { name: 'manzano', who: 'tus manzanos', pl: true },
       Alfalfa: { name: 'alfalfa', who: 'tu alfalfa', pl: false }, Chile: { name: 'chile', who: 'tu chile', pl: false },
@@ -174,7 +181,10 @@ const TXT = {
   },
   en: {
     tabToday: 'Today', tabWhatIf: 'What if…?', tabTech: 'Technical details', loading: 'Working out today\'s plan…',
-    planFor: d => `Irrigation plan · ${d}`, replayFor: d => `What the plan would have been on ${d}`,
+    planFor: d => `Irrigation plan · ${d}`, replayFor: d => `What the plan would have been on ${d}`, tonightFor: d => `Tonight's plan · ${d}`,
+    flatNoSave: p => `on CFE tariff 9-CU power costs the same at any hour ($${p}/kWh): moving pumping saves nothing; the value is staying within your quota`,
+    whyPriceFlat: p => `On CFE tariff 9-CU power costs the same at any hour ($${p} per kWh). The plan pumps only what the crop needs and keeps you within your quota.`,
+    tariffAssumed: 'You didn\'t register your CFE tariff: we assume 9-N.', baselineAssumed: 'You didn\'t register when you start pumping: we compare against starting at 8 AM.',
     turnOn: 'Turn the pump on', turnOff: 'Turn it off', at: 'at', thenAgain: 'Then turn it on again',
     noWater: 'Don\'t irrigate today', noWaterWhy: (c, s) => `${cap(c.who)} ${c.pl ? 'are' : 'is'} ${s}. No water needed today.`,
     allDay: 'Leave the pump on all day',
@@ -204,6 +214,9 @@ const TXT = {
     climate: e => e < 3 ? 'cool' : e < 5 ? 'mild' : e < 7 ? 'hot' : 'very hot',
     amount: e => e < 3 ? 'little' : e < 5.5 ? 'a moderate amount of' : 'a lot of',
     stage: { 'pre-budbreak': 'about to bud', initial: 'starting to bud', development: 'leafing out', 'mid-season': 'in full season', 'late season': 'in their final stage', 'post-harvest': 'resting after harvest', 'out of season': 'outside their irrigation season', 'active canopy': 'in active leaf' },
+    siHow: 'How Qaudal decided', siWeather: d => `${d} weather at your field`, siSat: d => `Sentinel-2 satellite from ${d}`, siNoSat: 'typical crop values (FAO-56)',
+    siPrice: 'CFE/CENACE power prices', siOpt: 'exact optimizer (proven best plan)', siAi: 'An AI (Gemini) explains it and drives the app for you: ask it, or ask it to register your farm.',
+    siAsk: '🎤 Talk to Qaudal', wForecast: 'forecast', wLive: "today's", wArchive: 'actual',
     dateLocale: 'en-US', liveNote: 'Live data', archiveNote: 'Real historical data', forecastNote: 'Weather forecast',
     crops: { Nogal: { name: 'pecan', who: 'your pecan trees', pl: true }, Manzana: { name: 'apple', who: 'your apple trees', pl: true },
       Alfalfa: { name: 'alfalfa', who: 'your alfalfa', pl: false }, Chile: { name: 'chile', who: 'your chile', pl: false },
@@ -246,7 +259,7 @@ const longDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString(L().dateL
 function dayBar(hourly, cheap) {
   const cells = hourly.map((f, h) => `<div class="${cheap.includes(h) ? 'cheap' : ''}">${f > 0 ? `<span class="on" style="width:${100 * f}%"></span>` : ''}</div>`).join('');
   const lab = S.lang === 'es' ? ['12 noche', '6 mañana', '12 día', '6 tarde', '12 noche'] : ['midnight', '6 AM', 'noon', '6 PM', 'midnight'];
-  return `<div class="flex justify-between text-xs font-semibold mb-1"><span style="color:var(--night)">🌙 ${S.lang === 'es' ? 'luz barata' : 'cheap power'}</span><span class="muted">☀️ ${S.lang === 'es' ? 'luz cara' : 'expensive power'}</span></div>
+  return `<div class="flex justify-between text-xs font-semibold mb-1">${cheap.length ? `<span style="color:var(--night)">🌙 ${S.lang === 'es' ? 'luz barata' : 'cheap power'}</span><span class="muted">☀️ ${S.lang === 'es' ? 'luz cara' : 'expensive power'}</span>` : `<span class="muted">${S.lang === 'es' ? 'la luz cuesta igual todo el día' : 'same price all day'}</span>`}</div>
     <div class="day">${cells}</div>
     <div class="flex justify-between text-xs muted mt-1">${lab.map(x => `<span>${x}</span>`).join('')}</div>`;
 }
@@ -257,7 +270,7 @@ function renderView(el, p, opts = {}) {
   const dur = o.pump_hours, hh = Math.floor(dur), mm = Math.round((dur - hh) * 60 / 5) * 5;
   const stageWord = t.stage[a.stage] || a.stage;
   const crop = cropOf(p), ctx = p.context;
-  const title = (opts.replay && !p.is_future) ? t.replayFor(longDate(p.date)) : t.planFor(longDate(p.date));
+  const title = opts.tonight ? t.tonightFor(longDate(p.date)) : (opts.replay && !p.is_future) ? t.replayFor(longDate(p.date)) : t.planFor(longDate(p.date));
 
   // hero instruction
   let hero;
@@ -272,7 +285,7 @@ function renderView(el, p, opts = {}) {
       <div class="text-3xl md:text-5xl font-extrabold leading-tight mt-1">${t.turnOff} <span style="color:var(--green)">${t.at} ${clock(e0)}</span></div>
       ${spans.slice(1).map(([s, e]) => `<div class="text-xl font-bold mt-3">${t.thenAgain} ${t.at} ${clock(s)} → ${clock(e)}</div>`).join('')}`;
   }
-  const subline = dur > 0 ? `<div class="text-base mt-4 font-semibold">${t.pumpFor(hh, String(mm).padStart(2, '0'))} · <span style="color:var(--night)">${t.cheapShare(Math.round(o.night_share * 100))}</span></div>` : '';
+  const subline = dur > 0 ? `<div class="text-base mt-4 font-semibold">${t.pumpFor(hh, String(mm).padStart(2, '0'))}${ctx.cheap_hours.length ? ` · <span style="color:var(--night)">${t.cheapShare(Math.round(o.night_share * 100))}</span>` : ''}</div>` : '';
   const msg = p.dispatch.message_es;
   const wa = `https://wa.me/?text=${encodeURIComponent(msg)}`;
 
@@ -285,7 +298,9 @@ function renderView(el, p, opts = {}) {
 
   // why
   const why = [];
-  if (dur > 0) why.push(p.scenario.pricing === 'cfe9n' ? t.whyPrice(hourRanges(ctx.cheap_hours), ctx.price_low_mxn_kwh.toFixed(2), ctx.price_high_mxn_kwh.toFixed(2)) : t.whyPriceMkt);
+  if (dur > 0) why.push(ctx.flat_tariff ? t.whyPriceFlat(ctx.price_low_mxn_kwh.toFixed(2)) : ctx.tariff === 'cfe9n' ? t.whyPrice(hourRanges(ctx.cheap_hours), ctx.price_low_mxn_kwh.toFixed(2), ctx.price_high_mxn_kwh.toFixed(2)) : t.whyPriceMkt);
+  if (ctx.tariff_source === 'assumed') why.push(t.tariffAssumed);
+  if (dur > 0 && ctx.baseline_source === 'convention' && !ctx.flat_tariff) why.push(t.baselineAssumed);
   if (a.in_season) why.push(t.whyCrop(crop, t.climate(a.et0_mm * p.scenario.et0_mult), a.et0_mm.toFixed(1), stageWord, t.amount(a.etc_mm)));
   const sat = a.satellite;
   if (sat && a.kc_source === 'satellite') why.push(t.whySat(new Date(sat.date + 'T12:00:00').toLocaleDateString(t.dateLocale, { day: 'numeric', month: 'long' }), Math.round(sat.fc * 100)));
@@ -308,10 +323,17 @@ function renderView(el, p, opts = {}) {
         <button class="btn-2" data-toggle-msg>${t.showMsg}</button>
       </div>
       <div class="wa p-4 mt-4 num" data-msg hidden>${msg.replace(/</g, '&lt;')}</div>
+      <div class="mt-5 pt-4 border-t text-sm" style="border-color:var(--line)">
+        <div class="font-semibold">🧠 ${t.siHow}</div>
+        <div class="muted mt-1">${[t.siWeather(p.is_future ? t.wForecast : p.is_today ? t.wLive : t.wArchive),
+          a.kc_source === 'satellite' && sat ? t.siSat(new Date(sat.date + 'T12:00:00').toLocaleDateString(t.dateLocale, { day: 'numeric', month: 'long' })) : t.siNoSat,
+          t.siPrice, t.siOpt].join(' · ')}</div>
+        <div class="flex flex-wrap items-center gap-3 mt-2"><span class="muted">${t.siAi}</span>${S.cfg.assistant ? `<button class="btn-2 py-1" data-ask-ai>${t.siAsk}</button>` : ''}</div>
+      </div>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
       ${q(t.qWater, `${n0(deliv)} m³`, waterSub, 'var(--water)')}
-      ${q(t.qSave, dur > 0 ? money(sv.mxn_day) : '$0', dur > 0 ? `${t.saveVs(clock(`${p.scenario.fixed_timer_start_h}:00`))}<br>${t.perMonth(money(sv.mxn_month))}` : t.nothingToSave, 'var(--green)')}
+      ${q(t.qSave, dur > 0 ? money(sv.mxn_day) : '$0', dur > 0 ? (ctx.flat_tariff ? t.flatNoSave(ctx.price_low_mxn_kwh.toFixed(2)) : `${t.saveVs(clock(`${p.scenario.fixed_timer_start_h}:00`))}<br>${t.perMonth(money(sv.mxn_month))}`) : t.nothingToSave, 'var(--green)')}
       ${q(t.qQuota, atEdge ? t.quotaEdge : t.quotaOk, `${t.quotaUse(n0(o.water_m3), n0(p.quota_m3))}<br><span class="faint text-xs">${t.quotaNote}</span>`, atEdge ? 'var(--amber)' : 'var(--green)')}
     </div>
     <div class="grid grid-cols-1 ${opts.map ? 'lg:grid-cols-[1.3fr_1fr]' : ''} gap-4 mt-4">
@@ -323,6 +345,8 @@ function renderView(el, p, opts = {}) {
   el.querySelector('[data-toggle-msg]').onclick = e => {
     const box = el.querySelector('[data-msg]'); box.hidden = !box.hidden; e.target.textContent = box.hidden ? t.showMsg : t.hideMsg;
   };
+  const ask = el.querySelector('[data-ask-ai]');
+  if (ask) ask.onclick = () => { $('#chatPanel').hidden = false; renderChat(); $('#chatInput').focus(); };
   el.querySelector('[data-goto-tech]').onclick = () => $('.tab[data-tab="tech"]').click();
   if (opts.map) renderMap(p);
 }
@@ -348,9 +372,18 @@ async function post(url, body) {
 async function loadToday() {
   const fq = S.farmId ? `?farm_id=${encodeURIComponent(S.farmId)}` : '';
   [S.plan, S.live] = await Promise.all([post('/api/plan', { farm_id: S.farmId }), fetch('/api/live-data' + fq).then(r => r.json())]);
+  // Is today's pumping already over? Then the useful plan is tonight's (tomorrow's date, from the forecast).
+  const nowH = +new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chihuahua', hour: '2-digit', hour12: false }).format(new Date()) % 24;
+  const hrs = S.plan.optimized.hourly, lastPump = hrs.reduce((m, f, h) => f > 0 ? h + 1 : m, 0);
+  const cheapEnd = S.plan.context.cheap_hours.length ? Math.max(...S.plan.context.cheap_hours) + 1 : 0;
+  S.tonight = false;
+  if ((lastPump || cheapEnd) && nowH >= Math.max(lastPump, cheapEnd)) {
+    try { S.plan = await post('/api/plan', { farm_id: S.farmId, date: isoPlus(1) }); S.tonight = true; } catch (e) {}
+  }
   $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name);
-  renderView($('#viewToday'), S.plan, { map: true });
+  renderView($('#viewToday'), S.plan, { map: true, tonight: S.tonight });
   if (!$('#tab-tech').hidden) renderTech();
+  renderOwner();
 }
 function wiScenario() {
   const day = S.wiDay === 'today' ? null : S.wiDay;
@@ -370,10 +403,10 @@ function applyLang() {
   $$('[data-i18n]').forEach(e => { const v = L()[e.dataset.i18n]; if (typeof v === 'string') e.textContent = v; else if (typeof v === 'function' && /wiApril|wiJuly/.test(e.dataset.i18n)) e.textContent = v(PRESET_YEAR); });
   $$('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
   sliders();
-  if (S.plan) { $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name); renderView($('#viewToday'), S.plan, { map: true }); }
+  if (S.plan) { $('#farmLine').textContent = L().farmLine(S.plan.context.farm_name, S.plan.context.location_label, S.plan.farm.area_ha, cropOf(S.plan).name); renderView($('#viewToday'), S.plan, { map: true, tonight: S.tonight }); }
   if (S.wplan) renderView($('#viewWhatIf'), S.wplan, { replay: S.wplan.date !== S.today });
   if (!$('#tab-tech').hidden) renderTech();
-  document.title = S.lang === 'es' ? 'Acuífero — ¿cuándo prendo la bomba?' : 'Acuífero — when do I turn the pump on?';
+  document.title = S.lang === 'es' ? 'Qaudal — ¿cuándo prendo la bomba?' : 'Qaudal — when do I turn the pump on?';
 }
 $$('.lang button').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; applyLang(); });
 $$('.tab').forEach(b => b.onclick = () => {
@@ -427,7 +460,7 @@ const TECH = {
     srcNames: { forecast: 'Pronóstico de Open-Meteo', archive: 'Archivo ERA5', cfe: 'Páginas de tarifas de CFE', derived: 'derivado de datos publicados' },
     status: { live: 'en vivo', cache: 'reciente', archive: 'histórico', stored: 'guardado', published: 'publicado', stale: 'desactualizado', derived: 'derivado', fallback: 'respaldo', relay: 'copiado de otra red' },
     fetchedAt: t => ` · consultado ${t}`,
-    notSourced: 'Sin fuente de datos: la cuota de agua es un escenario hasta poder leer la concesión de CONAGUA en el REPDA; el temporizador de comparación empieza al terminar las horas de luz barata, por convención; los pozos del motor son sintéticos, construidos con los datos del bloque real.',
+    notSourced: 'Sin fuente de datos: la cuota de agua es un escenario hasta poder leer la concesión de CONAGUA en el REPDA; el temporizador de comparación usa la hora a la que la huerta dice que prende la bomba, y si no la registró, las 8 de la mañana por convención; la tarifa de CFE es la que registró la huerta (si no, se supone 9-N); los pozos del motor son sintéticos, construidos con los datos del bloque real.',
     engTitle: 'Motor de optimización para varios pozos',
     engIntro: 'Un solo bloque con un solo pozo no necesita optimizador: las horas más baratas son comprobablemente lo mejor. Las granjas o distritos con varios pozos que comparten una sola cuota de agua sí lo necesitan. Abajo: 8 pozos sintéticos construidos con los datos de esta huerta y los datos de hoy, resueltos por cada motor; un enrutador entrega el mejor resultado comprobado.',
     solving: 'Resolviendo el caso de 8 pozos…',
@@ -443,6 +476,7 @@ const TECH = {
     districtNote: (d, c, picks) => `Día de prueba ${d}, cuota ${c}% · elección del enrutador: ${picks}`, wells: n => `${n} pozos`,
     qlane: 'Carril cuántico', qlaneSub: 'Memoria necesaria para simular QAOA', gib: 'GiB para simular', fits: 'cabe en una laptop', needsSv1: 'requiere AWS SV1',
     legend: { exact: 'Exacto', exact2: 'Exacto (2 s)', sb: 'Inspirado en cuántica', sa: 'Recocido', qaoa: 'QAOA', greedy: 'Basado en reglas' },
+    qHonest: 'Resultado medido: con la hidráulica real del acuífero, el optimizador exacto gana en todos los tamaños probados. QAOA y los métodos inspirados en cuántica quedan como experimento comparado; no son lo que decide tu plan.',
     qaoaTitle: 'Ejecutar QAOA (carril cuántico)', qaoaSub: '3 o 5 pozos sintéticos (12 o 20 qubits) en el simulador local de Braket. Las ejecuciones con costo en AWS están desactivadas en la demo pública.',
     run: 'Ejecutar', notRun: 'Aún no se ejecuta.', training: 'Entrenando ángulos y muestreando en el simulador local de Braket…',
     qQuality: 'Calidad vs. exacto', qDevice: 'Dispositivo', qQubits: 'Qubits · profundidad', qTime: 'Tiempo', qShots: 'Disparos · distintos',
@@ -480,7 +514,7 @@ const TECH = {
     srcNames: { forecast: 'Open-Meteo forecast', archive: 'ERA5 archive', cfe: 'CFE tariff pages', derived: 'derived from published data' },
     status: { live: 'live', cache: 'cached', archive: 'archive', stored: 'stored', published: 'published', stale: 'stale', derived: 'derived', fallback: 'fallback', relay: 'relayed from another network' },
     fetchedAt: t => ` · fetched ${t}`,
-    notSourced: 'Not from a source: the water quota is a what-if until the CONAGUA concession can be read from REPDA; the comparison timer starts when the cheap-power hours end, by convention; engine wells are synthetic, built from the real block.',
+    notSourced: 'Not from a source: the water quota is a what-if until the CONAGUA concession can be read from REPDA; the comparison timer uses the hour the farm says it starts pumping, or 8 AM by convention if unregistered; the CFE tariff is the one the farm registered (9-N assumed otherwise); engine wells are synthetic, built from the real block.',
     engTitle: 'Multi-well optimization engine',
     engIntro: "One block and one well don't need an optimizer: the cheapest hours are provably best. Farms or districts with several wells sharing one water quota do. Below: 8 synthetic wells built from this farm's specs and today's data, solved by every engine; a router ships the best proven result.",
     solving: 'Solving the 8-well instance…',
@@ -496,6 +530,7 @@ const TECH = {
     districtNote: (d, c, picks) => `Benchmark day ${d}, quota ${c}% · router pick: ${picks}`, wells: n => `${n} wells`,
     qlane: 'Quantum lane', qlaneSub: 'Memory needed to simulate QAOA', gib: 'GiB to simulate', fits: 'fits a laptop', needsSv1: 'needs AWS SV1',
     legend: { exact: 'Exact', exact2: 'Exact (2 s)', sb: 'Quantum-inspired', sa: 'Annealing', qaoa: 'QAOA', greedy: 'Rule-based' },
+    qHonest: 'Measured result: with real aquifer hydraulics, the exact optimizer wins at every size tested. QAOA and the quantum-inspired methods stay as a benchmarked experiment; they are not what decides your plan.',
     qaoaTitle: 'Run QAOA (quantum lane)', qaoaSub: '3 or 5 synthetic wells (12 or 20 qubits) on the local Braket simulator. Billed AWS runs are off in the public demo.',
     run: 'Run', notRun: 'Not run yet.', training: 'Training angles and sampling on the Braket local simulator…',
     qQuality: 'Quality vs. exact', qDevice: 'Device', qQubits: 'Qubits · depth', qTime: 'Time', qShots: 'Shots · distinct',
@@ -505,6 +540,7 @@ const TECH = {
   },
 };
 const TT = () => TECH[S.lang];
+const hx = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');   // escape user text before innerHTML
 const loc = () => S.lang === 'es' ? 'es-MX' : 'en-US';
 const fmt = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString(loc(), { maximumFractionDigits: d, minimumFractionDigits: d });
 const mxn = v => `$${fmt(v)}`;
@@ -541,7 +577,7 @@ function techSkeleton() {
       <div class="t-card p-5"><div class="font-semibold">${x.qlane}</div><div class="text-xs muted mb-2">${x.qlaneSub}</div><div class="h-[220px]"><canvas id="cMem"></canvas></div></div>
     </div>
     <div class="t-card p-5"><div class="flex items-center justify-between flex-wrap gap-3 mb-3">
-        <div><div class="font-semibold">${x.qaoaTitle}</div><div class="text-xs muted">${x.qaoaSub}</div></div>
+        <div><div class="font-semibold">${x.qaoaTitle}</div><div class="text-xs muted">${x.qaoaSub}</div><div class="text-xs mt-1" style="color:var(--amber)">${x.qHonest}</div></div>
         <div class="flex gap-2" id="lane">${['12', '20'].map(v => `<button class="opt ${S.lane === v ? 'on' : ''}" data-v="${v}">${x.qubits(v)}</button>`).join('')}<button class="btn-2 text-sm" id="runQaoa">${x.run}</button></div></div>
       <div class="text-sm" id="qaoaOut"><span class="muted">${x.notRun}</span></div></div>`;
   $$('#lane .opt').forEach(b => b.onclick = () => { $$('#lane .opt').forEach(y => y.classList.toggle('on', y === b)); S.lane = b.dataset.v; });
@@ -569,13 +605,13 @@ function renderTech() {
   const fact = (k, v) => `<div class="flex justify-between gap-4 border-b pb-2" style="border-color:var(--line)"><span class="muted">${k}</span><span class="text-right">${v}</span></div>`;
   const dms = (v, pos, neg) => { const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60); return `${d}°${String(m).padStart(2, '0')}′ ${v >= 0 ? pos : neg}`; };
   const season = pr && pr.season ? [x.months[pr.season.start[0] - 1], x.months[pr.season.end[0] - 1]] : null;
-  $('#farmFacts').innerHTML = fact(x.location, `${p.context.location_label} · ${dms(f.lat, 'N', 'S')}, ${dms(f.lon, 'E', 'W')}${b.elev_m ? ` · ${fmt(b.elev_m)} m` : ''}${b.uncertainty_m ? ` (±${fmt(b.uncertainty_m / 1000, 1)} km)` : ''}`) + fact(x.block, `${b.ns_m} × ${b.ew_m} m = ${fmt(f.area_ha, 1)} ha`) +
-    (o2 ? fact(x.trees, `${o2.cultivars} · ${o2.tree_age_years} ${x.years} · ${o2.spacing}`) : '') +
+  $('#farmFacts').innerHTML = fact(x.location, `${hx(p.context.location_label)} · ${dms(f.lat, 'N', 'S')}, ${dms(f.lon, 'E', 'W')}${b.elev_m ? ` · ${fmt(b.elev_m)} m` : ''}${b.uncertainty_m ? ` (±${fmt(b.uncertainty_m / 1000, 1)} km)` : ''}`) + fact(x.block, `${b.ns_m} × ${b.ew_m} m = ${fmt(f.area_ha, 1)} ha`) +
+    (o2 ? fact(x.trees, `${hx(o2.cultivars)} · ${hx(o2.tree_age_years)} ${x.years} · ${hx(o2.spacing)}`) : '') +
     fact(x.irrigation, `${x.methods[f.irrigation_method] || f.irrigation_method}${pr && pr.mean_depth_mm_day && season ? ' · ' + x.practice(fmt(pr.mean_depth_mm_day, 1), season[0], season[1]) : ''}`) +
     fact(x.soil, x.soilV(f.fc, f.wp)) +
-    fact(x.flow, `${fmt(f.flow_m3h, 1)} m³/h`) + `<div class="text-xs muted">${S.lang === 'es' ? (f.flow_provenance_es || f.flow_provenance) : f.flow_provenance}</div>` +
-    fact(x.power, `${fmt(f.pump_kw, 1)} kW`) + `<div class="text-xs muted">${S.lang === 'es' ? (f.pump_provenance_es || f.pump_provenance) : f.pump_provenance}</div>` +
-    (p.context.source_short ? `<div class="text-xs muted pt-1">${x.source}: ${p.context.source_short}</div>` : '');
+    fact(x.flow, `${fmt(f.flow_m3h, 1)} m³/h`) + `<div class="text-xs muted">${hx(S.lang === 'es' ? (f.flow_provenance_es || f.flow_provenance) : f.flow_provenance)}</div>` +
+    fact(x.power, `${fmt(f.pump_kw, 1)} kW`) + `<div class="text-xs muted">${hx(S.lang === 'es' ? (f.pump_provenance_es || f.pump_provenance) : f.pump_provenance)}</div>` +
+    (p.context.source_short ? `<div class="text-xs muted pt-1">${x.source}: ${hx(p.context.source_short)}</div>` : '');
   renderSources(); loadEngine();
 }
 function renderSources() {
@@ -587,7 +623,7 @@ function renderSources() {
     [r.prices(ctx.cenace_zone, z.date || '—'), 'CENACE SW-PEND' + at(z), z.source || 'fallback'],
     [r.cfe(Lv.cfe.month, Lv.cfe.year, Lv.cfe['9N_day'], Lv.cfe['9N_night']), nm.cfe + at(Lv.cfe), Lv.cfe.source],
     [r.aquifer(ctx.aquifer_code, ctx.aquifer_name), (ctx.aquifer_note || 'CONAGUA SIGAGIS') + at(aq), ctx.aquifer_note ? 'published' : aq.source],
-    ...(ctx.source_short ? [[r.farm, ctx.source_short, 'published']] : []),
+    ...(ctx.source_short ? [[r.farm, hx(ctx.source_short), 'published']] : []),
     [r.soil, 'ISRIC SoilGrids v2', 'stored'],
     [x.satRow, p.agronomy.satellite ? `Sentinel-2 L2A · ${p.agronomy.satellite.date}` : 'Sentinel-2 L2A', p.agronomy.satellite ? 'live' : 'fallback'],
     [r.kc, 'FAO-56, tablas 11–12'.replace('tablas', S.lang === 'es' ? 'tablas' : 'Tables'), 'published'],
@@ -706,6 +742,10 @@ applyLang();
       <div class="field"><label data-i18n="afFlow"></label><input name="flow_ls" type="number" step="0.1" min="0"><div class="hint" data-i18n="afFlowHint"></div></div>
       <div class="field"><label data-i18n="afHp"></label><input name="pump_hp" type="number" step="1" min="0"><div class="hint" data-i18n="afHpHint"></div></div>
       <div class="field"><label data-i18n="afDepth"></label><input name="depth_m" type="number" step="1" min="0"><div class="hint" data-i18n="afDepthHint"></div></div>
+      <div class="field"><label data-i18n="afTariff"></label><select name="cfe_tariff" id="afTariff"></select><div class="hint" data-i18n="afTariffHint"></div>
+        <label class="btn-2 py-1 mt-2 inline-block cursor-pointer text-sm"><span data-i18n="billBtn"></span><input type="file" accept="image/*,application/pdf" class="hidden" data-bill></label>
+        <div class="hint" id="afBill"></div></div>
+      <div class="field"><label data-i18n="afStart"></label><select name="current_start_h" id="afStart"></select><div class="hint" data-i18n="afStartHint"></div></div>
       <div class="field"><label data-i18n="afZone"></label><input name="cenace_zone" maxlength="40"><div class="hint" data-i18n="afZoneHint"></div></div>
       <div class="field"><label data-i18n="afAquifer"></label><input name="aquifer" maxlength="4" pattern="\d{4}"><div class="hint" data-i18n="afAquiferHint"></div></div>
       <div class="md:col-span-2 flex items-center gap-3 flex-wrap">
@@ -717,8 +757,8 @@ applyLang();
 </div>
 
 <!-- ================= Asistente ================= -->
-<button id="chatBtn" class="btn fixed bottom-4 right-4 z-[900] shadow-lg"><span>💬</span><span data-i18n="chatOpen"></span></button>
-<div id="chatPanel" hidden class="card fixed bottom-20 right-3 z-[950] flex flex-col shadow-xl" style="width:min(430px,calc(100vw - 1.5rem)); height:min(640px,calc(100vh - 7rem)); background:#efeae2">
+<button id="chatBtn" class="btn fixed bottom-4 right-4 z-[1050] shadow-lg"><span>💬</span><span data-i18n="chatOpen"></span></button>
+<div id="chatPanel" hidden class="card fixed bottom-20 right-3 z-[1100] flex flex-col shadow-xl" style="width:min(430px,calc(100vw - 1.5rem)); height:min(640px,calc(100vh - 7rem)); background:#efeae2">
   <div class="flex items-center justify-between px-4 py-3 rounded-t-[18px]" style="background:var(--green); color:#fff">
     <div><div class="font-bold" data-i18n="chatTitle"></div><div class="text-xs opacity-90" id="chatSub"></div></div>
     <button id="chatClose" class="text-xl px-2">✕</button>
@@ -727,6 +767,8 @@ applyLang();
   <div id="chatChips" class="flex gap-2 overflow-x-auto px-3 pb-2"></div>
   <form id="chatForm" class="flex gap-2 p-3 border-t" style="border-color:var(--line); background:#fff; border-radius:0 0 18px 18px">
     <input id="chatInput" class="flex-1 border rounded-full px-4 py-2 text-[15px]" style="border-color:var(--line)" maxlength="600" autocomplete="off">
+    <label class="btn-2 py-2 px-3 cursor-pointer" title="Foto del recibo de luz">📷<input type="file" accept="image/*,application/pdf" class="hidden" data-bill></label>
+    <button class="btn-2 py-2 px-3" id="chatMic" type="button" hidden title="Hablar">🎤</button>
     <button class="btn py-2 px-4" id="chatSend">➤</button>
   </form>
 </div>
@@ -739,49 +781,69 @@ const FARM_TXT = {
     afCrop: 'Cultivo', afMethod: 'Método de riego', afArea: 'Superficie (hectáreas)', afFlow: 'Gasto del pozo (litros por segundo)', afFlowHint: 'Opcional. Si no lo sabes, lo calculamos con el clima de tu parcela.',
     afHp: 'Potencia de la bomba (HP)', afHpHint: 'Si no la sabes, pon la profundidad al agua.', afDepth: 'Profundidad aproximada al agua (m)', afDepthHint: 'Solo si no sabes los HP.',
     afZone: 'Zona de carga CENACE (opcional)', afZoneHint: 'Ej. LAGUNA, CHIHUAHUA. Vacío = tarifa CFE 9-N.', afAquifer: 'Clave del acuífero CONAGUA (opcional)', afAquiferHint: '4 dígitos, ej. 0831.',
+    afTariff: 'Tarifa de CFE', afTariffHint: 'Viene en tu recibo de luz. Si no sabes, déjalo en "No sé".', afStart: '¿A qué hora prendes la bomba hoy?', afStartHint: 'Para calcular tu ahorro contra tu horario real.',
+    tariffOpts: { '': 'No sé', '9N': '9-N (nocturna)', '9CU': '9-CU (cargo único)' }, startUnknown: 'No sé',
+    delFarm: 'Borrar esta huerta', delConfirm: n => `¿Borrar «${n}»? No se puede deshacer.`,
     afSave: 'Guardar huerta', afSaving: 'Guardando… (consultando suelo y clima de tu parcela)', afPick: 'Toca el mapa para marcar tu parcela.', afPicked: (a, b) => `Ubicación: ${a}, ${b}`,
     afDone: 'Listo. Ya puedes ver su plan.', afNeedPoint: 'Marca tu parcela en el mapa.',
     cropNames: { Nogal: 'Nogal', Manzana: 'Manzano', Alfalfa: 'Alfalfa', Chile: 'Chile', 'Algodón': 'Algodón', Cebolla: 'Cebolla' },
     methodNames: { drip: 'Goteo', surface: 'Gravedad (inundación)', sprinkler: 'Aspersión', microsprinkler: 'Microaspersión' },
     wiTomorrow: 'Mañana (pronóstico)', userFarm: 'registrada por el productor',
-    chatOpen: 'Pregúntale a Acuífero', chatTitle: 'Acuífero · asistente de riego', chatPh: 'Escribe tu pregunta…',
-    chatHello: f => `¡Hola! Soy el asistente de riego de ${f}. Pregúntame lo que quieras sobre el riego: horarios, agua, ahorro o "¿y si…?".`,
+    chatOpen: 'Pregúntale a Qaudal', chatTitle: 'Qaudal · asistente de riego', chatPh: 'Escribe tu pregunta…',
+    chatHello: f => `¡Hola! Soy el asistente de riego de ${f}. Pregúntame lo que quieras sobre el riego: horarios, agua, ahorro o "¿y si…?". También manejo la app por ti: registro tu huerta, te enseño otro día o cambio de huerta. Escribe o toca 🎤 para hablar.`,
     chatOff: 'El asistente se activa cuando se configure la clave de Gemini en el servidor.', chatThinking: 'Consultando el plan…',
     chatUsed: t => `consulté: ${t}`, chatErr: 'No pude responder: ',
-    chips: ['¿A qué hora prendo la bomba hoy?', '¿Y mañana?', '¿Y si me recortan 30% el agua?', '¿Por qué no riego en el día?', '¿De dónde salen los datos?'],
-    toolNames: { get_plan: 'el plan', get_farm: 'datos de la huerta', get_data_sources: 'fuentes de datos' } },
+    chips: ['¿A qué hora prendo la bomba hoy?', 'Quiero registrar mi huerta', '¿Y si me recortan 30% el agua?', 'Enséñame cómo sería en julio', '¿De dónde salen los datos?'],
+    toolNames: { get_plan: 'el plan', get_farm: 'datos de la huerta', get_data_sources: 'fuentes de datos', show_screen: 'cambió de pantalla', show_scenario: 'abrió un escenario',
+      list_farms: 'huertas registradas', switch_farm: 'cambió de huerta', set_language: 'idioma', find_place: 'buscó el lugar', fill_farm_form: 'llenó el formulario',
+      register_farm: 'registró la huerta', delete_farm: 'borrar huerta', read_bill: 'leyó el recibo con IA' },
+    billBtn: '📷 Leer de mi recibo de luz', billReading: 'Leyendo tu recibo con IA…', billNotCfe: 'Eso no parece un recibo de CFE.', billUnreadable: 'No se alcanza a leer; prueba con otra foto.',
+    billRead: b => `Leí tu recibo de CFE (IA): tarifa ${b.tariff_printed || '¿?'}${b.period[0] ? `, del ${b.period[0]} al ${b.period[1] || '¿?'}` : ''}${b.kwh ? `, ${Math.round(b.kwh).toLocaleString('es-MX')} kWh` : ''}${b.amount_mxn ? `, total $${Math.round(b.amount_mxn).toLocaleString('es-MX')}` : ''}. Revisa que coincida.`,
+    billOther: t => `Tu recibo dice tarifa ${t}: Qaudal solo calcula 9-N y 9-CU, así que la dejé en "No sé".`,
+    billFilled: t => `Puse tu tarifa ${t} en el formulario.`,
+    gpsAsk: 'Pidiendo tu ubicación…', gpsErr: 'No pude leer tu ubicación; toca tu parcela en el mapa.', micOn: 'Te escucho…' },
   en: { farmLabel: 'Farm:', addFarm: '+ Add a farm', afTitle: 'Add a farm', afIntro: 'This is enough to start. Whatever you don\'t know about the well we estimate and label "derived".',
     afName: 'Farm name', afPlace: 'Municipality and state', afPlaceHint: 'e.g. Delicias, Chihuahua', afMap: 'Tap your field on the map',
     afCrop: 'Crop', afMethod: 'Irrigation method', afArea: 'Area (hectares)', afFlow: 'Well flow (litres per second)', afFlowHint: 'Optional. If unknown, we estimate it from your field\'s climate.',
     afHp: 'Pump power (HP)', afHpHint: 'If unknown, give the depth to water.', afDepth: 'Approximate depth to water (m)', afDepthHint: 'Only if you don\'t know the HP.',
     afZone: 'CENACE load zone (optional)', afZoneHint: 'e.g. LAGUNA, CHIHUAHUA. Empty = CFE 9-N tariff.', afAquifer: 'CONAGUA aquifer code (optional)', afAquiferHint: '4 digits, e.g. 0831.',
+    afTariff: 'CFE tariff', afTariffHint: 'It\'s on your electricity bill. If unsure, leave "Don\'t know".', afStart: 'When do you start pumping today?', afStartHint: 'To measure savings against your real schedule.',
+    tariffOpts: { '': 'Don\'t know', '9N': '9-N (night)', '9CU': '9-CU (single charge)' }, startUnknown: 'Don\'t know',
+    delFarm: 'Delete this farm', delConfirm: n => `Delete "${n}"? This can't be undone.`,
     afSave: 'Save farm', afSaving: 'Saving… (fetching your field\'s soil and climate)', afPick: 'Tap the map to mark your field.', afPicked: (a, b) => `Location: ${a}, ${b}`,
     afDone: 'Done. Its plan is ready.', afNeedPoint: 'Mark your field on the map.',
     cropNames: { Nogal: 'Pecan', Manzana: 'Apple', Alfalfa: 'Alfalfa', Chile: 'Chile', 'Algodón': 'Cotton', Cebolla: 'Onion' },
     methodNames: { drip: 'Drip', surface: 'Surface (flood)', sprinkler: 'Sprinkler', microsprinkler: 'Micro-sprinkler' },
     wiTomorrow: 'Tomorrow (forecast)', userFarm: 'registered by the grower',
-    chatOpen: 'Ask Acuífero', chatTitle: 'Acuífero · irrigation assistant', chatPh: 'Type your question…',
-    chatHello: f => `Hi! I'm the irrigation assistant for ${f}. Ask me anything about irrigation: times, water, savings or "what if…?".`,
+    chatOpen: 'Ask Qaudal', chatTitle: 'Qaudal · irrigation assistant', chatPh: 'Type your question…',
+    chatHello: f => `Hi! I'm the irrigation assistant for ${f}. Ask me anything about irrigation: times, water, savings or "what if…?". I can also drive the app for you: register your farm, show another day or switch farms. Type or tap 🎤 to talk.`,
     chatOff: 'The assistant turns on once the Gemini key is configured on the server.', chatThinking: 'Checking the plan…',
     chatUsed: t => `checked: ${t}`, chatErr: 'I couldn\'t answer: ',
-    chips: ['When do I turn the pump on today?', 'And tomorrow?', 'What if they cut my water 30%?', 'Why not irrigate during the day?', 'Where does the data come from?'],
-    toolNames: { get_plan: 'the plan', get_farm: 'farm data', get_data_sources: 'data sources' } },
+    chips: ['When do I turn the pump on today?', 'I want to register my farm', 'What if they cut my water 30%?', 'Show me what July would look like', 'Where does the data come from?'],
+    toolNames: { get_plan: 'the plan', get_farm: 'farm data', get_data_sources: 'data sources', show_screen: 'changed screen', show_scenario: 'opened a scenario',
+      list_farms: 'registered farms', switch_farm: 'switched farm', set_language: 'language', find_place: 'looked up the place', fill_farm_form: 'filled the form',
+      register_farm: 'registered the farm', delete_farm: 'delete farm', read_bill: 'read the bill with AI' },
+    billBtn: '📷 Read it from my power bill', billReading: 'Reading your bill with AI…', billNotCfe: "That doesn't look like a CFE bill.", billUnreadable: "It can't be read; try another photo.",
+    billRead: b => `I read your CFE bill (AI): tariff ${b.tariff_printed || '?'}${b.period[0] ? `, ${b.period[0]} to ${b.period[1] || '?'}` : ''}${b.kwh ? `, ${Math.round(b.kwh).toLocaleString('en-US')} kWh` : ''}${b.amount_mxn ? `, total $${Math.round(b.amount_mxn).toLocaleString('en-US')}` : ''}. Check it matches.`,
+    billOther: t => `Your bill says tariff ${t}: Qaudal only models 9-N and 9-CU, so I left it as "Don't know".`,
+    billFilled: t => `I put your tariff ${t} in the form.`,
+    gpsAsk: 'Asking for your location…', gpsErr: 'Couldn\'t read your location; tap your field on the map.', micOn: 'Listening…' },
 };
 Object.keys(FARM_TXT).forEach(k => Object.assign(TXT[k], FARM_TXT[k]));
-S.farmId = new URLSearchParams(location.search).get('farm') || localStorage.getItem('acuifero.farm') || null;
+S.farmId = new URLSearchParams(location.search).get('farm') || localStorage.getItem('qaudal.farm') || localStorage.getItem('acuifero.farm') || null;
 S.chat = []; S.cfg = {};
 
 async function loadFarms() {
   const farms = await (await fetch('/api/farms')).json();
   if (S.farmId && !farms.some(f => f.id === S.farmId)) S.farmId = null;
-  $('#farmSel').innerHTML = farms.map(f => `<option value="${f.id}" ${f.id === (S.farmId || 'tierra-blanca') ? 'selected' : ''}>${f.name.replace(/</g, '&lt;')}${f.location ? ' · ' + f.location.replace(/</g, '&lt;') : ''}</option>`).join('');
+  $('#farmSel').innerHTML = farms.map(f => `<option value="${hx(f.id)}" ${f.id === (S.farmId || 'tierra-blanca') ? 'selected' : ''}>${hx(f.name)}${f.location ? ' · ' + hx(f.location) : ''}</option>`).join('');
 }
 $('#farmSel').onchange = () => selectFarm($('#farmSel').value);
-async function selectFarm(id) {
+async function selectFarm(id, keepChat = false) {
   S.farmId = id === 'tierra-blanca' ? null : id;
-  if (S.farmId) localStorage.setItem('acuifero.farm', S.farmId); else localStorage.removeItem('acuifero.farm');
+  localStorage.removeItem('acuifero.farm'); if (S.farmId) localStorage.setItem('qaudal.farm', S.farmId); else localStorage.removeItem('qaudal.farm');
   const u = new URL(location.href); if (S.farmId) u.searchParams.set('farm', S.farmId); else u.searchParams.delete('farm'); history.replaceState(null, '', u);
-  S.wplan = null; S.eng = null; S.chat = [];
+  S.wplan = null; S.eng = null; if (!keepChat) S.chat = [];
   $('#viewToday').innerHTML = `<div class="card p-6 muted">${L().loading}</div>`;
   await loadToday();
   if (!$('#tab-whatif').hidden) runWhatIf();
@@ -789,10 +851,12 @@ async function selectFarm(id) {
 }
 
 // add-farm modal
-let pickMap = null, pickMarker = null, picked = null;
+let pickMap = null, pickMarker = null, picked = null, pickedBy = null;
 function fillSelects() {
   $('#afCrop').innerHTML = Object.entries(L().cropNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   $('#afMethod').innerHTML = Object.entries(L().methodNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('#afTariff').innerHTML = Object.entries(L().tariffOpts).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('#afStart').innerHTML = `<option value="">${L().startUnknown}</option>` + [...Array(24).keys()].map(h => `<option value="${h}">${clock(`${h}:00`)}</option>`).join('');
 }
 $('#addFarmBtn').onclick = () => {
   fillSelects(); $('#farmModal').hidden = false; $('#afStatus').textContent = '';
@@ -802,7 +866,7 @@ $('#addFarmBtn').onclick = () => {
     L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri', maxZoom: 18 }).addTo(pickMap);
     pickMap.setView([27.5, -105], 6);
     pickMap.on('click', e => {
-      picked = [e.latlng.lat, e.latlng.lng];
+      picked = [e.latlng.lat, e.latlng.lng]; pickedBy = 'map';
       if (pickMarker) pickMarker.setLatLng(e.latlng); else pickMarker = L_.marker(e.latlng).addTo(pickMap);
       $('#afCoords').textContent = L().afPicked(picked[0].toFixed(5), picked[1].toFixed(5));
     });
@@ -816,18 +880,32 @@ $('#farmForm').onsubmit = async e => {
   const fd = Object.fromEntries(new FormData(e.target).entries());
   const num = k => fd[k] === '' || fd[k] == null ? null : +fd[k];
   const body = { name: fd.name, location_label: fd.location_label, lat: picked[0], lon: picked[1], crop: fd.crop, irrigation_method: fd.irrigation_method,
-    area_ha: num('area_ha'), flow_ls: num('flow_ls'), pump_hp: num('pump_hp'), depth_m: num('depth_m'), cenace_zone: fd.cenace_zone || null, aquifer: fd.aquifer || null };
+    area_ha: num('area_ha'), flow_ls: num('flow_ls'), pump_hp: num('pump_hp'), depth_m: num('depth_m'), cenace_zone: fd.cenace_zone || null, aquifer: fd.aquifer || null,
+    cfe_tariff: fd.cfe_tariff || null, current_start_h: num('current_start_h') };
   $('#afSubmit').disabled = true; $('#afStatus').textContent = L().afSaving;
   try {
     const r = await fetch('/api/farms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
     if (!r.ok) throw new Error(Array.isArray(d.detail) ? d.detail.map(x => x.loc?.slice(-1)[0] + ': ' + x.msg).join(' · ') : d.detail);
     $('#afStatus').innerHTML = `<span style="color:var(--green)">${L().afDone}</span>`;
+    const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}'); owners[d.id] = d.owner_token; localStorage.setItem('qaudal.owners', JSON.stringify(owners));
     await loadFarms(); $('#farmSel').value = d.id;
-    setTimeout(() => { $('#farmModal').hidden = true; e.target.reset(); picked = null; if (pickMarker) { pickMarker.remove(); pickMarker = null; } }, 700);
+    setTimeout(() => { $('#farmModal').hidden = true; e.target.reset(); picked = null; pickedBy = null; if (pickMarker) { pickMarker.remove(); pickMarker = null; } }, 700);
     await selectFarm(d.id);
   } catch (err) { $('#afStatus').innerHTML = `<span style="color:var(--red)">${err.message}</span>`; }
   finally { $('#afSubmit').disabled = false; }
+};
+
+function renderOwner() {
+  const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}');
+  $('#delFarmBtn').hidden = !(S.farmId && owners[S.farmId]);
+}
+$('#delFarmBtn').onclick = async () => {
+  const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}'), id = S.farmId;
+  if (!id || !owners[id] || !confirm(L().delConfirm(S.plan ? S.plan.context.farm_name : id))) return;
+  const r = await fetch(`/api/farms/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'X-Owner-Token': owners[id] } });
+  if (r.ok) { delete owners[id]; localStorage.setItem('qaudal.owners', JSON.stringify(owners)); await loadFarms(); await selectFarm('tierra-blanca'); $('#farmSel').value = 'tierra-blanca'; }
+  else alert((await r.json()).detail);
 };
 
 // ---------------------------------------------------------------- assistant
@@ -851,10 +929,95 @@ async function sendChat(text) {
   text = (text || '').trim(); if (!text || S.chatBusy) return;
   S.chat.push({ role: 'user', text }); S.chatBusy = true; renderChat();
   try {
-    const d = await post('/api/chat', { farm_id: S.farmId, lang: S.lang, messages: S.chat.map(m => ({ role: m.role, text: m.text })) });
+    const ui = { screen: ['hoy', 'whatif', 'tech'].find(t => !$(`#tab-${t}`).hidden) || 'hoy', farm_form_open: !$('#farmModal').hidden, picked, picked_by: pickedBy };
+    const d = await post('/api/chat', { farm_id: S.farmId, lang: S.lang, messages: S.chat.map(m => ({ role: m.role, text: m.text })), ui });
     S.chat.push({ role: 'assistant', text: d.reply, tools: d.tools });
+    S.chatBusy = false; renderChat();
+    for (const a of d.actions || []) { try { await runAction(a); } catch (e) { console.warn('action', a.type, e); } }
   } catch (e) { S.chat.push({ role: 'assistant', text: L().chatErr + e.message }); }
   finally { S.chatBusy = false; renderChat(); }
+}
+// The assistant drives the app: each UI tool it calls on the server comes back as an action the page performs.
+function pinPoint(lat, lon, by) {
+  picked = [lat, lon]; pickedBy = by;
+  const ll = L_.latLng(lat, lon);
+  if (pickMarker) pickMarker.setLatLng(ll); else pickMarker = L_.marker(ll).addTo(pickMap);
+  pickMap.setView(ll, 16);
+  $('#afCoords').textContent = L().afPicked(lat.toFixed(5), lon.toFixed(5));
+}
+async function runAction(a) {
+  if (a.type === 'screen') $(`.tab[data-tab="${a.screen}"]`).click();
+  else if (a.type === 'lang') { S.lang = a.lang; applyLang(); }
+  else if (a.type === 'scenario') {
+    S.wiDay = a.date && a.date !== S.today ? a.date : 'today';
+    $$('#dayPicks .pick').forEach(x => x.classList.toggle('on', x.dataset.day === 'today' && S.wiDay === 'today'));
+    $('#day').value = S.wiDay === 'today' ? S.today : S.wiDay;
+    $('#cap').value = a.cap_pct; $('#et0').value = a.et0_mult; sliders();
+    S.wplan = S.wplan || {};   // the tab click must not run the previous scenario first
+    $$('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === 'whatif'));
+    ['hoy', 'whatif', 'tech'].forEach(t => $(`#tab-${t}`).hidden = t !== 'whatif');
+    window.scrollTo({ top: 0 });
+    await runWhatIf();
+  }
+  else if (a.type === 'farm') { $('#farmModal').hidden = true; await selectFarm(a.farm_id, true); $('#farmSel').value = a.farm_id; }
+  else if (a.type === 'form') {
+    if ($('#farmModal').hidden) $('#addFarmBtn').click();
+    const f = $('#farmForm');
+    Object.entries(a.fields || {}).forEach(([k, v]) => { const el = f.elements[k]; if (el) el.value = String(v); });
+    if (a.center && !picked) { setTimeout(() => pickMap.setView(a.center, 14), 150); $('#afCoords').textContent = L().afPick; }
+    if (a.gps && navigator.geolocation) {
+      $('#afCoords').textContent = L().gpsAsk;
+      navigator.geolocation.getCurrentPosition(pos => pinPoint(pos.coords.latitude, pos.coords.longitude, 'gps'),
+        () => { $('#afCoords').textContent = L().gpsErr; }, { enableHighAccuracy: true, timeout: 15000 });
+    }
+  }
+  else if (a.type === 'farm_created') {
+    const owners = JSON.parse(localStorage.getItem('qaudal.owners') || '{}'); owners[a.farm_id] = a.owner_token; localStorage.setItem('qaudal.owners', JSON.stringify(owners));
+    $('#farmModal').hidden = true; $('#farmForm').reset(); picked = null; pickedBy = null;
+    if (pickMarker) { pickMap.removeLayer(pickMarker); pickMarker = null; }
+    await loadFarms(); $('#farmSel').value = a.farm_id; $('.tab[data-tab="hoy"]').click(); await selectFarm(a.farm_id, true);
+  }
+  else if (a.type === 'delete') { renderOwner(); if (!$('#delFarmBtn').hidden) $('#delFarmBtn').click(); }
+}
+// CFE bill photo → tariff (Gemini vision on the server; the image is not stored).
+async function readBill(file, fromChat) {
+  const t = L(), status = m => { $('#afBill').textContent = m; };
+  if (fromChat) { S.chat.push({ role: 'assistant', text: t.billReading }); renderChat(); } else status(t.billReading);
+  let msg;
+  try {
+    const r = await fetch('/api/bill', { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+    const b = await r.json();
+    if (!r.ok) throw new Error(b.detail);
+    if (!b.is_cfe_bill) msg = t.billNotCfe;
+    else if (!b.legible && !b.tariff_printed) msg = t.billUnreadable;
+    else {
+      msg = t.billRead(b);
+      if (b.cfe_tariff) {
+        if ($('#farmModal').hidden) $('#addFarmBtn').click();
+        $('#afTariff').value = b.cfe_tariff; msg += ' ' + t.billFilled(b.cfe_tariff === '9CU' ? '9-CU' : '9-N');
+      } else if (b.tariff_printed) msg += ' ' + t.billOther(b.tariff_printed);
+    }
+  } catch (e) { msg = t.chatErr + e.message; }
+  if (fromChat) { S.chat[S.chat.length - 1] = { role: 'assistant', text: msg, tools: [{ tool: 'read_bill' }] }; renderChat(); }
+  status(msg);
+}
+$$('input[data-bill]').forEach(inp => inp.onchange = () => { const f = inp.files[0]; inp.value = ''; if (f) readBill(f, !!inp.closest('#chatForm')); });
+
+// Voice input: the browser's own speech recognition (Chrome, Edge, Safari); Mexican Spanish by default.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  $('#chatMic').hidden = false;
+  $('#chatMic').onclick = () => {
+    const r = new SR(); r.lang = S.lang === 'es' ? 'es-MX' : 'en-US'; r.interimResults = true;
+    const before = $('#chatInput').placeholder; $('#chatInput').placeholder = L().micOn; $('#chatMic').classList.add('on');
+    r.onresult = e => {
+      const t = [...e.results].map(x => x[0].transcript).join('');
+      $('#chatInput').value = t;
+      if (e.results[e.results.length - 1].isFinal) { $('#chatInput').value = ''; sendChat(t); }
+    };
+    r.onend = () => { $('#chatInput').placeholder = before; $('#chatMic').classList.remove('on'); };
+    r.start();
+  };
 }
 $('#chatBtn').onclick = () => { $('#chatPanel').hidden = !$('#chatPanel').hidden; renderChat(); if (!$('#chatPanel').hidden) $('#chatInput').focus(); };
 $('#chatClose').onclick = () => { $('#chatPanel').hidden = true; };

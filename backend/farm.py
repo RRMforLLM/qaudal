@@ -17,6 +17,7 @@ Well markers sit at the field centroid; the actual wellhead position will come f
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -112,7 +113,7 @@ SITE_BBOX = {"delicias": (28.10, -105.60, 28.24, -105.35), "meoqui": (28.24, -10
 CROP_LANDUSE = {"Nogal": "orchard", "Manzana": "orchard"}  # everything else: farmland
 OVERPASS_MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 SOILGRIDS = "https://rest.isric.org/soilgrids/v2.0/properties/query"
-UA = {"User-Agent": "acuifero-hackathon-demo (irrigation planning prototype)"}
+UA = {"User-Agent": "qaudal-hackathon-demo (irrigation planning prototype)"}
 
 
 def _area_ha(coords: list[tuple[float, float]]) -> float:
@@ -278,6 +279,25 @@ def list_farms() -> list[dict]:
 
 # ---------------------------------------------------------------- onboarding a new farm
 
+import threading as _threading
+import time as _time
+from collections import defaultdict as _dd, deque as _dq
+_rate_lock = _threading.Lock()
+_creations: dict = _dd(_dq)
+
+
+def check_creation_rate(ip: str, per_hour: int = 5) -> None:
+    """Public-demo limit on new farms per client address (shared by the form and the assistant)."""
+    now = _time.time()
+    with _rate_lock:
+        q = _creations[ip]
+        while q and now - q[0] > 3600:
+            q.popleft()
+        if len(q) >= per_hour:
+            raise PermissionError("Demasiadas huertas nuevas en una hora desde esta conexión.")
+        q.append(now)
+
+
 MEXICO_BBOX = (14.0, -118.5, 33.0, -86.0)     # S, W, N, E
 CROPS = tuple(FAO56)
 METHODS = tuple(METHOD_EFFICIENCY)
@@ -332,6 +352,8 @@ def create_farm(spec: dict) -> dict:
     area = float(spec.get("area_ha") or 0)
     if not name or not label:
         raise ValueError("Falta el nombre de la huerta o el municipio.")
+    if re.search(r"[<>{}\\`]", name + label):
+        raise ValueError("El nombre y el municipio solo pueden llevar letras, números y puntuación simple.")
     s_, w_, n_, e_ = MEXICO_BBOX
     if not (s_ <= lat <= n_ and w_ <= lon <= e_):
         raise ValueError("La ubicación debe estar en México.")
@@ -390,8 +412,12 @@ def create_farm(spec: dict) -> dict:
             "pump_kw": pump_kw, "pump_provenance": provenance["pump"][1], "pump_provenance_es": provenance["pump"][2],
             "flow_source": provenance["flow"][0], "pump_source": provenance["pump"][0],
             "cenace_zone": (str(spec.get("cenace_zone") or "").strip().upper() or None),
+            "cfe_tariff": ({"9N": "9N", "9-N": "9N", "9CU": "9CU", "9-CU": "9CU"}.get(str(spec.get("cfe_tariff") or "").upper())),
+            "current_start_h": (int(spec["current_start_h"]) % 24 if spec.get("current_start_h") not in (None, "") else None),
             "aquifer": (str(spec.get("aquifer") or "").strip() or None)}
+    owner_token = secrets.token_urlsafe(24)
     profile = {"farm_name": name, "mode": "single_block", "location_label": label, "user_created": True,
+               "owner_token_sha256": hashlib.sha256(owner_token.encode()).hexdigest(),
                "created": time.strftime("%Y-%m-%d %H:%M"), "source_short": None, "wells": [well]}
     fields = {"generated": time.strftime("%Y-%m-%d %H:%M"), "fields": {"W1": {
         "osm_way": None, "landuse": "grower-drawn block", "geometry": _square(lat, lon, area), "area_ha": round(area, 1),
@@ -400,7 +426,19 @@ def create_farm(spec: dict) -> dict:
     d.mkdir(parents=True)
     (d / "profile.json").write_text(json.dumps(profile, ensure_ascii=False, indent=1))
     (d / "fields.json").write_text(json.dumps(fields, indent=1))
-    return {"id": fid, **list_farms_entry(fid)}
+    return {"id": fid, "owner_token": owner_token, **list_farms_entry(fid)}
+
+
+def delete_farm(farm_id: str, owner_token: str) -> None:
+    """Only the browser that created a farm (it holds the owner token) can delete it. The default farm can't be deleted."""
+    import shutil
+    if not farm_id or farm_id == DEFAULT_FARM_ID:
+        raise PermissionError("Esta huerta no se puede borrar.")
+    prof = load_profile(farm_id)
+    expected = prof.get("owner_token_sha256")
+    if not expected or not secrets.compare_digest(expected, hashlib.sha256((owner_token or "").encode()).hexdigest()):
+        raise PermissionError("Solo quien registró la huerta puede borrarla.")
+    shutil.rmtree(FARMS_DIR / farm_id)
 
 
 def list_farms_entry(fid: str) -> dict:
